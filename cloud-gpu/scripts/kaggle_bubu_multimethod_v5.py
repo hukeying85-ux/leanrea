@@ -817,28 +817,38 @@ def main() -> int:
 
     script_self = pathlib.Path(__file__).resolve()
 
+    # Sequential execution to avoid OOM: parallel workers contend for system RAM
+    # and VRAM on Kaggle T4x2. GPU0 (ToonCrafter) is the primary method; GPU1
+    # (Wan2.1-VACE + SVD-XT) is supplementary — its failure must not kill the run.
     if n_gpu >= 2:
-        # True Dual-GPU Parallel Fan-Out: GPU 0 runs ToonCrafter while GPU 1 runs Wan2.1-VACE + SVD-XT!
         env0 = {**os.environ, "CUDA_VISIBLE_DEVICES": "0"}
         env1 = {**os.environ, "CUDA_VISIBLE_DEVICES": "1"}
-        p0 = subprocess.Popen(
+        print("[orchestrator] Running GPU0 (ToonCrafter) first...", flush=True)
+        rc0 = subprocess.call(
             [sys.executable, str(script_self), "--worker", "gpu0", "--assets-dir", str(assets_dir), "--out-dir", str(out_dir)],
             env=env0,
         )
-        p1 = subprocess.Popen(
-            [sys.executable, str(script_self), "--worker", "gpu1", "--assets-dir", str(assets_dir), "--out-dir", str(out_dir)],
-            env=env1,
-        )
-        rc0 = p0.wait()
-        rc1 = p1.wait()
-        print(f"[orchestrator] Parallel workers finished: rc0={rc0}, rc1={rc1}", flush=True)
+        print(f"[orchestrator] GPU0 finished rc={rc0}, running GPU1 (Wan+SVD)...", flush=True)
+        try:
+            rc1 = subprocess.call(
+                [sys.executable, str(script_self), "--worker", "gpu1", "--assets-dir", str(assets_dir), "--out-dir", str(out_dir)],
+                env=env1,
+            )
+        except Exception as e1:
+            print(f"[orchestrator] GPU1 failed (non-fatal): {e1}", flush=True)
+            rc1 = 1
+        print(f"[orchestrator] Sequential workers finished: rc0={rc0}, rc1={rc1}", flush=True)
     elif n_gpu == 1:
         rc0 = subprocess.call(
             [sys.executable, str(script_self), "--worker", "gpu0", "--assets-dir", str(assets_dir), "--out-dir", str(out_dir)]
         )
-        rc1 = subprocess.call(
-            [sys.executable, str(script_self), "--worker", "gpu1", "--assets-dir", str(assets_dir), "--out-dir", str(out_dir)]
-        )
+        try:
+            rc1 = subprocess.call(
+                [sys.executable, str(script_self), "--worker", "gpu1", "--assets-dir", str(assets_dir), "--out-dir", str(out_dir)]
+            )
+        except Exception as e1:
+            print(f"[orchestrator] GPU1 failed (non-fatal): {e1}", flush=True)
+            rc1 = 1
     else:
         raise RuntimeError("No CUDA GPUs detected on runner!")
 
