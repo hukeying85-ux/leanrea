@@ -44,16 +44,17 @@ for _k in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "DIFFUSERS_OFFLINE"):
 
 
 def ensure_deps() -> list[str]:
-    # FIX: pin open_clip_torch==2.24.0 (the ToonCrafter-era version).
-    # Newer open_clip changed the text-encoder output shape, causing
-    # "expanded size (1) must match (77)" crashes in tc_interp_pair.
+    # FIX: pin open_clip_torch==2.27.0.
+    # - Latest (>=2.28): text-encoder output shape changed -> "[77,16,1,1] vs [77,77]" crash
+    # - 2.24.0: VisionTransformer missing 'input_patchnorm' attribute
+    # 2.27.0 has both the correct text shape AND input_patchnorm.
     # Force-reinstall the pinned version even if a newer one is pre-installed.
     try:
         import importlib.metadata as _md
 
         _oc_ver = _md.version("open_clip_torch")
-        if _oc_ver != "2.24.0":
-            print(f"[deps] open_clip_torch {_oc_ver} != 2.24.0, force-reinstalling...", flush=True)
+        if _oc_ver != "2.27.0":
+            print(f"[deps] open_clip_torch {_oc_ver} != 2.27.0, force-reinstalling...", flush=True)
             subprocess.check_call(
                 [
                     sys.executable,
@@ -64,7 +65,7 @@ def ensure_deps() -> list[str]:
                     "--no-input",
                     "--force-reinstall",
                     "--no-deps",
-                    "open_clip_torch==2.24.0",
+                    "open_clip_torch==2.27.0",
                 ]
             )
     except Exception:
@@ -81,7 +82,7 @@ def ensure_deps() -> list[str]:
         "ftfy": "ftfy>=6.1",
         "omegaconf": "omegaconf>=2.3.0",
         "einops": "einops>=0.7.0",
-        "open_clip": "open_clip_torch==2.24.0",
+        "open_clip": "open_clip_torch==2.27.0",
         "pytorch_lightning": "pytorch-lightning>=2.1.0",
         "kornia": "kornia>=0.7.0",
         "timm": "timm>=0.9.12",
