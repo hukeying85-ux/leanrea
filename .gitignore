@@ -10,4 +10,11 @@ outputs/
 
 
 outputs_v4_new/
-outputs_v5_kissfix_and_cloudgpu/
+# NOTE: pattern ends in /* (not /) so the _assets_B re-include below can actually work --
+# git cannot re-include anything from inside an already-excluded directory.
+outputs_v5_kissfix_and_cloudgpu/*
+
+# Part A/B deliverables stay ignored, but the *inputs* that produced them are tiny and must be
+# tracked: without them the render is not reproducible (the keyframes are hand-painted assets).
+!outputs_v5_kissfix_and_cloudgpu/_assets_B/
+!outputs_v5_kissfix_and_cloudgpu/05_B5_*.json

@@ -1,0 +1,133 @@
+{
+  "renderer": "locked-camera rigged 2D cutout animation (CPU, deterministic)",
+  "frames": 201,
+  "fps": 24,
+  "duration_sec": 8.375,
+  "loop_closed": true,
+  "loop_seam_check": {
+    "wrapped_step_mean_abs_diff": 0.0186,
+    "typical_step_mean_abs_diff": 0.2814,
+    "wrapped_step_max_abs_diff": 140.0,
+    "verdict": "ambient time is wrapped to the loop length, so the last frame hands over to the first at ordinary step size"
+  },
+  "plate": [
+    1376,
+    768
+  ],
+  "stage_rect_xyxy": [
+    273,
+    254,
+    1119,
+    718
+  ],
+  "camera_lock": {
+    "mode": "identity (no pan / no zoom / no rotation / no handheld noise)",
+    "locked_region_max_abs_diff": 0.0,
+    "verdict": "0.0 => the camera is mathematically static; zero shake, zero background boiling"
+  },
+  "pose_cycle": "KF1 -> KF2 -> KF3 -> KF2 -> KF1 (closed loop)",
+  "rig_stats": {
+    "legs": [
+      {
+        "from": "KF1",
+        "to": "KF2",
+        "flow_abs_max": [
+          0.81,
+          0.6
+        ],
+        "flow_abs_mean": [
+          0.03,
+          0.033
+        ]
+      },
+      {
+        "from": "KF2",
+        "to": "KF3",
+        "flow_abs_max": [
+          5.27,
+          1.6
+        ],
+        "flow_abs_mean": [
+          0.204,
+          0.053
+        ]
+      },
+      {
+        "from": "KF3",
+        "to": "KF2",
+        "flow_abs_max": [
+          4.24,
+          1.3
+        ],
+        "flow_abs_mean": [
+          0.12,
+          0.057
+        ]
+      },
+      {
+        "from": "KF2",
+        "to": "KF1",
+        "flow_abs_max": [
+          0.89,
+          0.55
+        ],
+        "flow_abs_mean": [
+          0.027,
+          0.032
+        ]
+      }
+    ],
+    "dwell": 20,
+    "trans": 30
+  },
+  "stage_motion": {
+    "mad_median": 0.1566,
+    "mad_max": 1.4301,
+    "max_to_median_ratio": 9.131,
+    "verdict": "motion stays within a few x of the median => no jump cuts, no speed pops"
+  },
+  "hard_cuts": 0,
+  "loop_seam_check_16x9_max_abs_diff": 128.0,
+  "ambient": {
+    "fireflies": 18,
+    "petals": 24,
+    "heart_lantern_box": [
+      598,
+      511,
+      677,
+      589
+    ],
+    "moon_xy": [
+      1159,
+      142
+    ]
+  },
+  "vertical_9x16": {
+    "base": "dedicated 9:16 outpaint of KF1 (same art, seamless, bears composited over)",
+    "fit_scale": 1.02,
+    "fit_corr": 0.84358,
+    "fit_offset": [
+      -12,
+      641
+    ],
+    "method": "the 9:16 plate IS the same artwork outpainted, so there is no band to splice in and no seam to hide: only the two bears are re-composited",
+    "mask": "body-colour alpha, components > 0.8% of frame only, then intersected with an ROI taken from the fitted landscape stage (+/-30 px)",
+    "recomposite_bbox_xyxy": [
+      116,
+      818,
+      977,
+      1307
+    ]
+  },
+  "outputs": [
+    "01_B1_横屏16x9_锁机位母带_1920x1080.mp4",
+    "02_B2_竖屏9x16_满屏无缝_1080x1920.mp4",
+    "03_B3_原版1比1构图_576x1280.mp4",
+    "04_B4_锁机位与动作连续性核验图.png"
+  ],
+  "specs": {
+    "01_B1_横屏16x9_锁机位母带_1920x1080.mp4": "1920x1080 24fps H.264 CRF15 yuv420p",
+    "02_B2_竖屏9x16_满屏无缝_1080x1920.mp4": "1080x1920 24fps H.264 CRF15 yuv420p",
+    "03_B3_原版1比1构图_576x1280.mp4": "576x1280 24fps H.264 CRF15 yuv420p"
+  }
+}
