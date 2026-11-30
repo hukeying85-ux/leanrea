@@ -11,7 +11,7 @@
       "extra_pip": [],
       "upload_bundle": true,
       "wait": true,
-      "timeout_sec": 5400,
+      "timeout_sec": 8400,
       "status": "pending"
     }
   ]
