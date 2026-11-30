@@ -41,3 +41,41 @@ python3 cloud-gpu/scripts/gpu_ctl.py enqueue \
   --compare outputs/replica_compare.mp4 \
   --sheet outputs/replica_sheet.jpg
 ```
+
+---
+
+## Part B：锁机位 2D 定格动画（B1/B2/B3 三版交付）
+
+一条镜头，机位 100% 锁死（无摇、无推、无抖），全部动作由角色承担。
+
+```bash
+# 0. 先把三张关键帧的"外景"锁死（去掉 AI 生图之间的背景漂移）
+.venv/bin/python cloud-gpu/lock_keyframe_scenery_v5.py \
+  --assets-dir outputs_v5_kissfix_and_cloudgpu/_assets_B \
+  --out-dir   /tmp/v5_work
+
+# 1. 一次流式渲染出三个版本 + 核验图 + 质检报告（约 55 s / 201 帧）
+.venv/bin/python cloud-gpu/render_v5_locked_meadow_local.py \
+  --assets-dir /tmp/v5_work \
+  --out-dir   outputs_v5_kissfix_and_cloudgpu
+```
+
+产出：`01_B1`（1920x1080 16:9 母带）、`02_B2`（1080x1920 9:16 满屏无缝）、
+`03_B3`（576x1280 原版 1:1 构图，与 Part A 的 A2 对照）、`04_B4` 核验图、`05_B5` 质检 JSON。
+
+### 为什么 9:16 要用"外扩底板"而不是"拼接"
+
+把横屏动画带贴进另一张竖屏底图，永远会露馅：两张画不是同一幅画，天空渐变、山形、
+草地笔触都不一样，调色匹配只能把接缝从"很硬"变成"很淡"，做不到"没有"。
+
+真正的解法是让 9:16 底板**就是这幅画的外扩**（`_assets_B/kf1_portrait_9x16.png`）：
+底板本来就有同一个天空、同一棵樱花树、同一个月亮，于是不需要拼接、也就不存在接缝，
+只需要把两只熊重新合成上去（`vertical_stage_mask` + `landscape_to_plate`）。
+熊的位置由 `fit_band_to_plate()` 多尺度模板匹配求得（scale 1.02, corr 0.84）。
+
+### 关键帧背景必须锁死
+
+AI 生图给的是三张"很像"的画，不是同一场景的三次渲染。直接做动作插值，背景会"沸腾"
+（山形位移、月亮跳动、草叶重排），锁机位的说法就站不住。
+`lock_keyframe_scenery_v5.py` 以第一张为准，把角色区之外的地景**逐比特替换**成第一张，
+角色区内再补回底板的结构线。16:9 实测锁机位差分 = **0**（核验图最后一行为纯黑）。
