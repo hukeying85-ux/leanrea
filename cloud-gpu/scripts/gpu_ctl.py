@@ -149,9 +149,21 @@ def execute_probe(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
                 "with api.build_kaggle_client() as c:\n"
                 "    r = c.kernels.kernels_api_client.get_accelerator_quota_statistics(ApiGetAcceleratorQuotaStatisticsRequest())\n"
                 "    print('QUOTA_JSON=' + json.dumps(str(r)))\n"
+                "try:\n"
+                "    import inspect\n"
+                "    from kagglesdk.kernels.types import kernels_enums\n"
+                "    enums = {n: [m.name for m in obj] for n, obj in inspect.getmembers(kernels_enums) if hasattr(obj, '__members__')}\n"
+                "    print('ENUMS_JSON=' + json.dumps(enums))\n"
+                "except Exception as ex:\n"
+                "    print('ENUMS_ERR=' + str(ex))\n"
+                "try:\n"
+                "    import inspect\n"
+                "    print('PUSH_SIG=' + str(inspect.signature(api.kernels_push)))\n"
+                "except Exception as ex:\n"
+                "    print('PUSH_SIG_ERR=' + str(ex))\n"
             )
             qres = run_cmd([sys.executable, "-c", qcode], env=kaggle_env, timeout=45)
-            report["kaggle"]["quota_raw"] = (qres.stdout or qres.stderr).strip()[:1200]
+            report["kaggle"]["quota_raw"] = (qres.stdout or qres.stderr).strip()[:4000]
         except Exception as exc:
             report["kaggle"]["error"] = str(exc)
 
@@ -370,12 +382,14 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
         with open(os.path.join(stage_dir, "kernel-metadata.json"), "w", encoding="utf-8") as mf:
             json.dump(metadata, mf, indent=2)
 
+        kernel_timeout = int(job.get("kernel_timeout_sec") or job.get("timeout_sec", 3600))
+        kernel_timeout = max(300, min(kernel_timeout, 10800))
         push_py = (
             "import json, os, sys\n"
             "from kaggle.api.kaggle_api_extended import KaggleApi\n"
             "api = KaggleApi(); api.authenticate()\n"
             f"sdir = {repr(stage_dir)}\n"
-            f"tout = {repr(str(min(int(job.get('timeout_sec', 1800)), 1200 if enable_gpu else 7200)))}\n"
+            f"tout = {repr(str(kernel_timeout))}\n"
             f"acc = {repr(acc if acc and acc.upper() not in ('CPU','NONE') else None)}\n"
             "def _try_push():\n"
             "    r = api.kernels_push(sdir, timeout=tout, acc=acc)\n"
