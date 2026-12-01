@@ -446,6 +446,23 @@ def run_worker_gpu0_tooncrafter(assets_dir: pathlib.Path, out_dir: pathlib.Path)
 
     _F.scaled_dot_product_attention = _sdpa_mask_fix
 
+    # FIX (layout): ToonCrafter's text encoder feeds LND tensors (seq-first) into open_clip blocks.
+    # open_clip >=2.25 builds nn.MultiheadAttention(batch_first=True) (NLD), so the 2D mask check fails
+    # with "should be (1, 1)". Transpose per block when the block is batch-first; behaviour is unchanged.
+    import lvdm.modules.encoders.condition as _tc_cond
+
+    def _text_transformer_forward_bf(self, x, attn_mask=None):
+        for i, r in enumerate(self.model.transformer.resblocks):
+            if i == len(self.model.transformer.resblocks) - self.layer_idx:
+                break
+            batch_first = bool(getattr(getattr(r, "attn", None), "batch_first", False))
+            xin = x.transpose(0, 1) if batch_first else x
+            xout = r(xin, attn_mask=attn_mask)
+            x = xout.transpose(0, 1) if batch_first else xout
+        return x
+
+    _tc_cond.FrozenOpenCLIPEmbedder.text_transformer_forward = _text_transformer_forward_bf
+
     # Patch lvdm.modules.attention.CrossAttention with native PyTorch 2.x Flash/MemEfficient SDPA!
     import lvdm.modules.attention as lvdm_attn
 
