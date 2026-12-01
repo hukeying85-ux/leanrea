@@ -463,6 +463,12 @@ def run_worker_gpu0_tooncrafter(assets_dir: pathlib.Path, out_dir: pathlib.Path)
 
     _tc_cond.FrozenOpenCLIPEmbedder.text_transformer_forward = _text_transformer_forward_bf
 
+    # FIX (vision attr): ToonCrafter builds open_clip VisionTransformer with the 2.24 attribute set; 2.27
+    # reads self.input_patchnorm in encode_image. Class-level default False equals the 2.27 constructor default.
+    import open_clip.transformer as _oct
+    if not hasattr(_oct.VisionTransformer, "input_patchnorm"):
+        _oct.VisionTransformer.input_patchnorm = False
+
     # Patch lvdm.modules.attention.CrossAttention with native PyTorch 2.x Flash/MemEfficient SDPA!
     import lvdm.modules.attention as lvdm_attn
 
