@@ -418,6 +418,34 @@ def run_worker_gpu0_tooncrafter(assets_dir: pathlib.Path, out_dir: pathlib.Path)
     )
     _ = pl
 
+    # FIX (attn_mask): ToonCrafter's FrozenOpenCLIPEmbedder passes a raw 2D [L,S] text mask.
+    # Torch SDPA (mem-efficient kernel) rejects 2D masks ("2D attn_mask ... should be (1, 1)").
+    # Normalise to a 4D broadcastable mask; if it still cannot match q/k lengths, drop it once (logged).
+    import torch.nn.functional as _F
+    _orig_sdpa = _F.scaled_dot_product_attention
+    _mask_fallback_logged = {"done": False}
+
+    def _sdpa_mask_fix(q, k, v, attn_mask=None, dropout_p=0.0, is_causal=False, scale=None, **kw):
+        if attn_mask is not None:
+            if attn_mask.dim() == 2:
+                attn_mask = attn_mask.reshape(1, 1, *attn_mask.shape)
+            elif attn_mask.dim() == 3:
+                attn_mask = attn_mask.unsqueeze(1)
+            if tuple(attn_mask.shape[-2:]) != (q.shape[-2], k.shape[-2]):
+                attn_mask = None
+                if not _mask_fallback_logged["done"]:
+                    print("[GPU0-ToonCrafter] attn_mask shape mismatch -> dropped (logged once)", flush=True)
+                    _mask_fallback_logged["done"] = True
+        try:
+            return _orig_sdpa(q, k, v, attn_mask=attn_mask, dropout_p=dropout_p, is_causal=is_causal, scale=scale, **kw)
+        except RuntimeError:
+            if not _mask_fallback_logged["done"]:
+                print("[GPU0-ToonCrafter] SDPA mask rejected -> retry without mask (logged once)", flush=True)
+                _mask_fallback_logged["done"] = True
+            return _orig_sdpa(q, k, v, attn_mask=None, dropout_p=dropout_p, is_causal=is_causal, scale=scale, **kw)
+
+    _F.scaled_dot_product_attention = _sdpa_mask_fix
+
     # Patch lvdm.modules.attention.CrossAttention with native PyTorch 2.x Flash/MemEfficient SDPA!
     import lvdm.modules.attention as lvdm_attn
 
