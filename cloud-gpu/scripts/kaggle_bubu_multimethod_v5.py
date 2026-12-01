@@ -475,6 +475,23 @@ def run_worker_gpu0_tooncrafter(assets_dir: pathlib.Path, out_dir: pathlib.Path)
     # efficient_forward at construction, whose body references an undefined 'xformers' name.
     # Disable that branch so every attention uses the patched SDPA path above.
     lvdm_attn.XFORMERS_IS_AVAILBLE = False
+    # FIX (VAE xformers): the ToonCrafter VAE mid-block (MemoryEfficientAttnBlock) calls xformers directly.
+    # Replace its single-head attention with the mathematically identical torch SDPA version.
+    import lvdm.models.autoencoder_dualref as _adr
+
+    def _mea_attention_sdpa(self, h_):
+        h_ = self.norm(h_)
+        q = self.q(h_)
+        k = self.k(h_)
+        v = self.v(h_)
+        B, C, H, W = q.shape
+        def _to_seq(t):
+            return t.reshape(B, C, H * W).transpose(1, 2).unsqueeze(1)  # (B,1,HW,C)
+        out = _F.scaled_dot_product_attention(_to_seq(q), _to_seq(k), _to_seq(v))
+        out = out.squeeze(1).transpose(1, 2).reshape(B, C, H, W)
+        return out
+
+    _adr.MemoryEfficientAttnBlock.attention = _mea_attention_sdpa
 
     def _sdpa_efficient_forward(self, x, context=None, mask=None):
         spatial_self_attn = context is None
