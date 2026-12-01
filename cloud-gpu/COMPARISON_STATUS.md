@@ -28,3 +28,9 @@
 3. TPU：先选定真正支持 TPU 的视频模型和版本、实现并在 Kaggle TPU 上验证设备及输出；目前没有可证明成功的 TPU 视频管线。
 4. Colab：由账户持有人在 Colab 分配 GPU、挂载 Drive 并执行对应 notebook；验证产物。当前会话无法直接创建或操控 Colab 运行时。
 5. 三平台都完成后，将各版本分别存放，保留设备、模型、种子、耗时、帧率及参数，比较质量与一致性。不应将空包、原片拷贝、模拟结果或平台启动状态作为生成结果交付。
+
+## 补充调查与实测（2026-12-01）
+
+- 曾有另一次真实 [Kaggle 双 T4 生成成功记录](https://drive.google.com/file/d/1Vbzg1VSVOFbQd40WaYIOrqXoERLReq9s/view)，产出约 2.43 秒的视频；[交接文件](https://drive.google.com/file/d/1X0hx3r4ufjPHOqOC3_YbTi2oUaReX-8p/view)明确列出输入是 `4b6df704f2f718ba6b1c5a0b914d5a52.mp4`，而不是本次指定的 `d4a4b4535dbaf5b7eba8e0e138716ea5.mp4`。因此它证明历史 GPU 可用，但不是本次的成品。此前只说明失败记录不够完整，应以这里为准。
+- 在本分支新建并推送了只读 Kaggle 访问探测，不提交原视频、不打印账号信息及凭据，也不创建 Kaggle kernel。实际 [Actions 运行 46549401286](https://github.com/hukeying85-ux/leanrea/actions/runs/46549401286) 在“No Kaggle credential accessible on this branch”步骤失败，未能发起配额请求。旧缓存位于 `arena/13373733-leanrea` 的分支作用域，不能假定新分支可读取。历史配额报告不能证明现在的配额或设备可用。
+- 已连接的 Google Drive 只提供文件访问，不等于可启动或操控 Colab 运行时。本次没有 Kaggle/Colab 的新视频生成或 TPU 实机验证。若恢复当前分支的受控 Kaggle 访问，需要重新验证账号权限和配额，并单独解决输入、回传与视频模型；Colab 需要实际可用的运行时及执行入口。切勿在聊天中发送任何凭据。
