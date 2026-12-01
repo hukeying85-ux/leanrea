@@ -645,12 +645,18 @@ def run_worker_gpu0_tooncrafter(assets_dir: pathlib.Path, out_dir: pathlib.Path)
     _orig_dfs = model.decode_first_stage
 
     def _decode_with_unet_offload(z, **kw):
-        model.model.diffusion_model.to("cpu")
+        # Park every GPU-resident sub-module except the VAE (UNet + CLIP/image encoders) while decoding.
+        parked = []
+        for name, child in model.named_children():
+            if name != "first_stage_model":
+                child.to("cpu")
+                parked.append(child)
         torch.cuda.empty_cache()
         try:
             return _orig_dfs(z, **kw)
         finally:
-            model.model.diffusion_model.to("cuda")
+            for child in parked:
+                child.to("cuda")
             torch.cuda.empty_cache()
 
     model.decode_first_stage = _decode_with_unet_offload
