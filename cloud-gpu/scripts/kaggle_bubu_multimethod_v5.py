@@ -640,6 +640,21 @@ def run_worker_gpu0_tooncrafter(assets_dir: pathlib.Path, out_dir: pathlib.Path)
     p_12 = "cute 2D hand-drawn cartoon bears sitting on a picnic blanket at twilight, brown bear gently offering a glowing pink heart lantern, white bear raising arms happily"
     p_23 = "cute 2D hand-drawn cartoon bears leaning gently inward together holding a warm glowing pink heart lantern with blushing cheeks and floating heart"
 
+    # FIX (VAE decode VRAM): the full 16-frame VAE decode needs ~2.5 GB on top of a ~14 GB working set.
+    # Park the fp16 UNet on CPU only while decoding (decode is outside the UNet), then restore it.
+    _orig_dfs = model.decode_first_stage
+
+    def _decode_with_unet_offload(z, **kw):
+        model.model.diffusion_model.to("cpu")
+        torch.cuda.empty_cache()
+        try:
+            return _orig_dfs(z, **kw)
+        finally:
+            model.model.diffusion_model.to("cuda")
+            torch.cuda.empty_cache()
+
+    model.decode_first_stage = _decode_with_unet_offload
+
     seg1 = tc_interp_pair(kf1_hi, kf2_hi, p_12, seed=20261126)
     seg2 = tc_interp_pair(kf2_hi, kf3_hi, p_23, seed=20261127)
     # Exact symmetric gentle return (KF3 -> KF2 -> KF1) or fresh generative return:
