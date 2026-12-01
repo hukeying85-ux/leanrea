@@ -1,10 +1,38 @@
 {
   "jobs": [
     {
-      "id": "check-d4-tpu-v5e8-status",
+      "id": "check-d4-tpu-v5e8-live-status",
       "provider": "kaggle",
       "mode": "status",
-      "kernel_slug": "d4-bubu-tpu-v5e8-replica"
+      "kernel_slug": "d4-bubu-tpu-v5e8-replica",
+      "status": "pending"
+    },
+    {
+      "id": "run-tom-jerry-gpu-dual-t4-demo",
+      "provider": "kaggle",
+      "mode": "run",
+      "accelerator": "NvidiaTeslaT4",
+      "kernel_slug": "tom-jerry-gpu-sdxl-video-demo",
+      "script_path": "cloud-gpu/scripts/kaggle_gpu_tom_jerry_demo.py",
+      "script_args": [
+        "--out-dir",
+        "/kaggle/working"
+      ],
+      "extra_pip": [],
+      "upload_bundle": false,
+      "wait": true,
+      "timeout_sec": 1500,
+      "kernel_timeout_sec": 3600,
+      "status": "pending"
+    },
+    {
+      "id": "poll-d4-tpu-v5e8-after-gpu",
+      "provider": "kaggle",
+      "mode": "output",
+      "kernel_slug": "d4-bubu-tpu-v5e8-replica",
+      "upload_bundle": false,
+      "wait": false,
+      "status": "pending"
     }
   ]
 }

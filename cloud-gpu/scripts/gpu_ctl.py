@@ -297,24 +297,17 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
         script_src = sf.read()
 
     injected_env: dict[str, str] = {"GPU_RELAY_ASSETS_DIR": "/tmp/assets"}
-    for k in (
-        "DRIVE_UPLOAD_URI",
-        "DRIVE_ENDPOINT_UPLOAD_URI",
-        "DRIVE_RAW_UPLOAD_URI",
-        "DRIVE_TPU_MP4_UPLOAD_URI",
-        "DRIVE_TPU_REPORT_UPLOAD_URI",
-        "DRIVE_GPU_MP4_UPLOAD_URI",
-        "DRIVE_GPU_V2V_UPLOAD_URI",
-        "DRIVE_GPU_COMPARE_UPLOAD_URI",
-        "DRIVE_GPU_SHEET_UPLOAD_URI",
-        "MODEL_PROXY_URL",
-        "MODEL_PROXY_API_KEY",
-        "LLMS_AVAILABLE",
-        "LLM_DEFAULT",
-        "LLM_DEFAULT_EVAL",
-    ):
-        if os.environ.get(k):
-            injected_env[k] = os.environ[k]
+    for k, v in os.environ.items():
+        if not v:
+            continue
+        if (k.startswith("DRIVE_") and k.endswith("_UPLOAD_URI") and k != "DRIVE_RESULT_UPLOAD_URI") or k in (
+            "MODEL_PROXY_URL",
+            "MODEL_PROXY_API_KEY",
+            "LLMS_AVAILABLE",
+            "LLM_DEFAULT",
+            "LLM_DEFAULT_EVAL",
+        ):
+            injected_env[k] = v
 
     # Collect private in-memory inputs from PRIVATE_INPUTS_DIR (never stored in Git)
     attached_b85: dict[str, str] = {}
