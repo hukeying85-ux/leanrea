@@ -529,6 +529,10 @@ def run_worker_gpu0_tooncrafter(assets_dir: pathlib.Path, out_dir: pathlib.Path)
     model = instantiate_from_config(model_cfg)
     model = load_model_checkpoint(model, str(ckpt_path))
     model = model.cuda().eval()
+    # FIX (VRAM): the UNet alone is ~3 GB in fp16 but was kept fp32 (OOM on 14.5 GB T4 during CFG).
+    # Inference already runs under fp16 autocast, so casting the diffusion UNet to fp16 is numerically the same path.
+    model.model.diffusion_model.half()
+    torch.cuda.empty_cache()
     print(f"[GPU0-ToonCrafter] Model loaded in {time.time() - t0:.1f}s!", flush=True)
 
     kf1_hi = np.asarray(Image.open(assets_dir / "kf1.webp").convert("RGB"))
