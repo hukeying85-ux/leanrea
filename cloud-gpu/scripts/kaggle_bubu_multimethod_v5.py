@@ -471,6 +471,10 @@ def run_worker_gpu0_tooncrafter(assets_dir: pathlib.Path, out_dir: pathlib.Path)
 
     # Patch lvdm.modules.attention.CrossAttention with native PyTorch 2.x Flash/MemEfficient SDPA!
     import lvdm.modules.attention as lvdm_attn
+    # FIX (xformers): Kaggle has xformers installed, so CrossAttention binds self.forward to the xformers
+    # efficient_forward at construction, whose body references an undefined 'xformers' name.
+    # Disable that branch so every attention uses the patched SDPA path above.
+    lvdm_attn.XFORMERS_IS_AVAILBLE = False
 
     def _sdpa_efficient_forward(self, x, context=None, mask=None):
         spatial_self_attn = context is None
