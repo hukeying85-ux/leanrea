@@ -1,7 +1,7 @@
 {
   "jobs": [
     {
-      "id": "bootstrap-vault-pubkey",
+      "id": "probe-quota-enums",
       "provider": "probe",
       "mode": "probe",
       "accelerator": "",
@@ -9,7 +9,21 @@
       "script_args": [],
       "extra_pip": [],
       "wait": true,
-      "timeout_sec": 300,
+      "timeout_sec": 120,
+      "status": "pending"
+    },
+    {
+      "id": "probe-tpu-v5e8-hw",
+      "provider": "kaggle",
+      "mode": "run",
+      "accelerator": "TpuV5E8",
+      "kernel_slug": "d4-tpu-v5e8-hw-probe",
+      "script_path": "cloud-gpu/scripts/kaggle_tpu_probe.py",
+      "script_args": [],
+      "extra_pip": [],
+      "wait": true,
+      "timeout_sec": 360,
+      "kernel_timeout_sec": 600,
       "status": "pending"
     }
   ]
