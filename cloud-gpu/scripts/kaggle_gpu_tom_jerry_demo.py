@@ -277,22 +277,25 @@ def encode_mp4(frames_rgb: list[np.ndarray], out_mp4: pathlib.Path, audio_path: 
 
 def run_sdxl_worker(gpu_idx: int, scenes_json: str, out_dir: str, meta_json: str) -> None:
     import torch
-    from diffusers import EulerDiscreteScheduler, StableDiffusionXLPipeline
+    from diffusers import AutoencoderKL, EulerDiscreteScheduler, StableDiffusionXLPipeline
 
     t0 = time.time()
     scenes = json.loads(scenes_json)
     out_p = pathlib.Path(out_dir)
     out_p.mkdir(parents=True, exist_ok=True)
 
+    vae = AutoencoderKL.from_pretrained("madebyollin/sdxl-vae-fp16-fix", torch_dtype=torch.float16)
     pipe = StableDiffusionXLPipeline.from_pretrained(
         "stabilityai/stable-diffusion-xl-base-1.0",
+        vae=vae,
         torch_dtype=torch.float16,
         variant="fp16",
         use_safetensors=True,
     )
     pipe.scheduler = EulerDiscreteScheduler.from_config(pipe.scheduler.config)
     pipe = pipe.to("cuda:0")
-    pipe.enable_vae_slicing()
+    if hasattr(pipe.vae, "enable_slicing"):
+        pipe.vae.enable_slicing()
     pipe.set_progress_bar_config(disable=True)
 
     results = []
@@ -451,6 +454,7 @@ def main() -> None:
     # Pre-download HuggingFace caches once cleanly before parallel workers
     t_dl = time.time()
     from huggingface_hub import snapshot_download
+    snapshot_download("madebyollin/sdxl-vae-fp16-fix", allow_patterns=["*.json", "*.safetensors"])
     snapshot_download("stabilityai/stable-diffusion-xl-base-1.0", allow_patterns=["*.json", "*.txt", "*.fp16.safetensors", "tokenizer*/*"])
     snapshot_download("stabilityai/stable-video-diffusion-img2vid-xt", allow_patterns=["*.json", "*.fp16.safetensors", "*.fp16.bin"])
     snapshot_download("stabilityai/sd-turbo", allow_patterns=["*.json", "*.txt", "*.fp16.safetensors", "*.fp16.bin", "tokenizer*/*"])
