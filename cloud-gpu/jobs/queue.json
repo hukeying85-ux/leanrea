@@ -1,52 +1,10 @@
 {
   "jobs": [
     {
-      "id": "delete-old-tpu-probe",
+      "id": "check-d4-tpu-v5e8-status",
       "provider": "kaggle",
-      "mode": "delete",
-      "kernel_slug": "d4-tpu-v5e8-hw-probe",
-      "status": "pending"
-    },
-    {
-      "id": "push-d4-tpu-v5e8-async",
-      "provider": "kaggle",
-      "mode": "run",
-      "accelerator": "TpuV5E8",
-      "kernel_slug": "d4-bubu-tpu-v5e8-replica",
-      "script_path": "cloud-gpu/scripts/kaggle_d4_tpu_replica.py",
-      "script_args": ["--source", "/tmp/assets/source.mp4", "--out-dir", "/kaggle/working"],
-      "extra_pip": [],
-      "upload_bundle": false,
-      "wait": false,
-      "timeout_sec": 3600,
-      "kernel_timeout_sec": 7200,
-      "status": "pending"
-    },
-    {
-      "id": "run-d4-gpu-dual-t4",
-      "provider": "kaggle",
-      "mode": "run",
-      "accelerator": "NvidiaTeslaT4",
-      "kernel_slug": "d4-bubu-gpu-dual-t4-replica",
-      "script_path": "cloud-gpu/scripts/kaggle_d4_gpu_replica.py",
-      "script_args": ["--source", "/tmp/assets/source.mp4", "--out-dir", "/kaggle/working"],
-      "extra_pip": [],
-      "upload_bundle": false,
-      "wait": true,
-      "timeout_sec": 1800,
-      "kernel_timeout_sec": 3600,
-      "status": "pending"
-    },
-    {
-      "id": "poll-d4-tpu-v5e8-output",
-      "provider": "kaggle",
-      "mode": "output",
-      "kernel_slug": "d4-bubu-tpu-v5e8-replica",
-      "upload_bundle": false,
-      "wait": true,
-      "timeout_sec": 420,
-      "max_queue_sec": 360,
-      "status": "pending"
+      "mode": "status",
+      "kernel_slug": "d4-bubu-tpu-v5e8-replica"
     }
   ]
 }
