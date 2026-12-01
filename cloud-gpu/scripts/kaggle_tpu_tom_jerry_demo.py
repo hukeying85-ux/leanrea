@@ -84,24 +84,38 @@ def drive_put(uri: str, fp: pathlib.Path, ctype: str) -> dict[str, Any]:
     total = fp.stat().st_size
     chunk = 8 * 1024 * 1024
     off = 0
+    last_headers: dict[str, str] = {}
+    last_body = ""
     with fp.open("rb") as f:
-        while off < total:
+        while off < total or total == 0:
             data = f.read(chunk)
-            end = off + len(data) - 1
-            req = urllib.request.Request(
-                uri, data=data, method="PUT",
-                headers={"Content-Length": str(len(data)), "Content-Range": f"bytes {off}-{end}/{total}", "Content-Type": ctype},
-            )
+            is_final = (off + len(data)) >= total
+            headers = {
+                "Content-Type": ctype,
+                "Content-Length": str(len(data)),
+                "X-Goog-Upload-Offset": str(off),
+                "X-Goog-Upload-Command": "upload, finalize" if is_final else "upload",
+                "X-Goog-Upload-Total-Size": str(total),
+            }
+            if total > 0:
+                headers["Content-Range"] = f"bytes {off}-{off + len(data) - 1}/{total}"
+            req = urllib.request.Request(uri, data=data, method="PUT", headers=headers)
             try:
                 with urllib.request.urlopen(req, timeout=180) as resp:
-                    res = json.loads(resp.read().decode("utf-8", errors="replace"))
-                    return {"ok": True, "bytes": total, "file_id": res.get("id"), "name": res.get("name")}
+                    last_headers = dict(resp.headers.items())
+                    last_body = resp.read().decode("utf-8", errors="replace")
             except urllib.error.HTTPError as e:
                 if e.code == 308:
-                    off = end + 1
-                    continue
-                return {"ok": False, "code": e.code, "error": e.read().decode("utf-8", errors="replace")[:300]}
-    return {"ok": False, "error": "empty"}
+                    last_headers = dict(e.headers.items())
+                else:
+                    return {"ok": False, "code": e.code, "error": e.read().decode("utf-8", errors="replace")[:300]}
+            except Exception as e:
+                return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+            off += len(data)
+            if total == 0:
+                break
+    meta = json.loads(last_body) if last_body.strip().startswith("{") else {}
+    return {"ok": True, "bytes": total, "upload_status": last_headers.get("X-Goog-Upload-Status", "final"), "file_id": meta.get("id"), "name": meta.get("name")}
 
 
 def run_jax_8chip_pmap_batch(out_dir: pathlib.Path) -> tuple[list[pathlib.Path], float]:

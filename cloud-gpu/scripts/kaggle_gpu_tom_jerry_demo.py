@@ -178,32 +178,49 @@ def drive_put_file(uri: str, file_path: pathlib.Path, content_type: str) -> dict
     total = file_path.stat().st_size
     chunk_size = 8 * 1024 * 1024
     offset = 0
+    last_headers: dict[str, str] = {}
+    last_body = ""
     with file_path.open("rb") as f:
-        while offset < total:
+        while offset < total or total == 0:
             data = f.read(chunk_size)
-            end = offset + len(data) - 1
-            req = urllib.request.Request(
-                uri,
-                data=data,
-                method="PUT",
-                headers={
-                    "Content-Length": str(len(data)),
-                    "Content-Range": f"bytes {offset}-{end}/{total}",
-                    "Content-Type": content_type,
-                },
-            )
+            is_final = (offset + len(data)) >= total
+            headers = {
+                "Content-Type": content_type,
+                "Content-Length": str(len(data)),
+                "X-Goog-Upload-Offset": str(offset),
+                "X-Goog-Upload-Command": "upload, finalize" if is_final else "upload",
+                "X-Goog-Upload-Total-Size": str(total),
+            }
+            if total > 0:
+                headers["Content-Range"] = f"bytes {offset}-{offset + len(data) - 1}/{total}"
+            req = urllib.request.Request(uri, data=data, method="PUT", headers=headers)
             try:
                 with urllib.request.urlopen(req, timeout=180) as resp:
-                    body = resp.read().decode("utf-8", errors="replace")
-                    res = json.loads(body) if body.strip().startswith("{") else {"raw": body[:200]}
-                    return {"ok": True, "bytes": total, "file_id": res.get("id"), "name": res.get("name")}
+                    last_headers = dict(resp.headers.items())
+                    last_body = resp.read().decode("utf-8", errors="replace")
             except urllib.error.HTTPError as e:
                 if e.code == 308:
-                    offset = end + 1
-                    continue
-                err_body = e.read().decode("utf-8", errors="replace")[:400]
-                return {"ok": False, "http_code": e.code, "error": err_body}
-    return {"ok": False, "error": "empty_file"}
+                    last_headers = dict(e.headers.items())
+                else:
+                    return {"ok": False, "http_code": e.code, "error": e.read().decode("utf-8", errors="replace")[:400]}
+            except Exception as e:
+                return {"ok": False, "error": f"{type(e).__name__}: {e}"}
+            offset += len(data)
+            if total == 0:
+                break
+    meta = {}
+    if last_body.strip().startswith("{"):
+        try:
+            meta = json.loads(last_body)
+        except Exception:
+            pass
+    return {
+        "ok": True,
+        "bytes": total,
+        "upload_status": last_headers.get("X-Goog-Upload-Status", "final"),
+        "file_id": meta.get("id"),
+        "name": meta.get("name"),
+    }
 
 
 def synth_cartoon_piano_wav(wav_path: pathlib.Path, duration_sec: float = 6.0, sr: int = 44100) -> None:
