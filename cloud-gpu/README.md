@@ -1,5 +1,7 @@
 # Cloud-GPU + Kaggle AI ($10/day) Zero-Leak Relay
 
+> **现状提醒（2026-12-01）：** 下文包含原有设计目标，不代表本次已实测交付。近期运行失败或仅排队，且现有缓存与私有 Kaggle notebook 中的明文注入不能保证“零泄漏”。请先阅读 [分支调查与验证状态](COMPARISON_STATUS.md)，完成隐私审查再传入私有数据。
+
 本目录提供沙盒受限网络环境下的 **Kaggle 双卡 GPU (`NvidiaTeslaT4` = 2×Tesla T4, 32 GB 显存)** 与 **Kaggle Benchmarks Model Proxy (`$10/day` 多模态 AI 额度)** 全自动零泄漏接力管线：
 
 ## 核心架构与隐私保证

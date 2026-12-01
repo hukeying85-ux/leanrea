@@ -1,0 +1,48 @@
+name: Kaggle access probe
+on:
+  push:
+    branches: [arena/7d4f5f8e-leanrea]
+    paths: [.github/workflows/kaggle-access-probe.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache/restore@v4
+        with:
+          path: ~/.gpu-relay
+          key: gpu-relay-vault-probe-${{ github.run_id }}
+          restore-keys: |
+            gpu-relay-vault-
+      - run: python -m pip install --quiet 'kaggle>=2.2'
+      - name: Check branch credential availability
+        id: credential
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          if [ -n "$KAGGLE_API_TOKEN" ] || { [ -n "$KAGGLE_USERNAME" ] && [ -n "$KAGGLE_KEY" ]; } || [ -s "$HOME/.gpu-relay/kaggle_token" ]; then
+            echo 'available=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'available=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: No Kaggle credential accessible on this branch
+        if: steps.credential.outputs.available != 'true'
+        run: exit 1
+      - name: Probe Kaggle authentication and aggregate accelerator quota
+        if: steps.credential.outputs.available == 'true'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: python cloud-gpu/scripts/probe_kaggle_access.py

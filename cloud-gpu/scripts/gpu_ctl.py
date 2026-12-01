@@ -244,19 +244,15 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
                     break
                 time.sleep(20)
         out_sub = os.path.join(run_dir, "outputs")
+        shutil.rmtree(out_sub, ignore_errors=True)
         os.makedirs(out_sub, exist_ok=True)
         out = run_cmd(["kaggle", "kernels", "output", kernel_ref, "-p", out_sub, "-o"], env=kaggle_env, timeout=300)
-        shared_out = "/tmp/shared_kaggle_outputs"
-        os.makedirs(shared_out, exist_ok=True)
-        for fn in os.listdir(out_sub):
-            sfull = os.path.join(out_sub, fn)
-            if os.path.isfile(sfull):
-                shutil.copy2(sfull, os.path.join(shared_out, fn))
-        mp4_count = sum(1 for fn in os.listdir(shared_out) if fn.endswith(".mp4"))
+        mp4_count = sum(1 for root, _, files in os.walk(out_sub) for fn in files
+                        if fn.lower().endswith(".mp4") and os.path.getsize(os.path.join(root, fn)) > 0)
         need_mp4 = int(job.get("expected_mp4_count", 1))
         has_mp4 = mp4_count >= need_mp4
-        do_upload = bool(job.get("upload_bundle", True)) and has_mp4
-        bundle_meta = _upload_bundle_if_requested(shared_out) if do_upload else None
+        do_upload = bool(job.get("upload_bundle", True)) and has_mp4 and out.returncode == 0 and (not job.get("wait", False) or final_st == "completed")
+        bundle_meta = _upload_bundle_if_requested(out_sub) if do_upload else None
         if do_upload:
             os.environ["RELAY_HARVEST_DONE"] = "1"
         copied = _copy_small_outputs(out_sub, run_dir)
@@ -265,6 +261,7 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
             "provider": "kaggle",
             "mode": "output",
             "kernel_ref": kernel_ref,
+            "status": "completed" if out.returncode == 0 and has_mp4 and (not job.get("wait", False) or final_st == "completed") else "failed",
             "final_status": final_st,
             "status_history": status_history,
             "copied_files": copied,
@@ -276,10 +273,14 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
         with open(os.path.join(run_dir, "result.json"), "w", encoding="utf-8") as rf:
             json.dump(payload, rf, ensure_ascii=False, indent=2)
             rf.write("\n")
+        if payload["status"] != "completed":
+            raise RuntimeError(f"Kaggle output retrieval did not produce expected videos (kernel status: {final_st}, CLI exit: {out.returncode}).")
         return payload
 
     acc = job.get("accelerator", "NvidiaTeslaT4")
     enable_tpu = acc.lower().startswith("tpu")
+    if enable_tpu and "kaggle_bubu_multimethod_v5.py" in job.get("script_path", ""):
+        raise ValueError("The Bubu multi-method pipeline requires CUDA; choosing a TPU does not make it TPU-compatible.")
     enable_gpu = acc.upper() not in ("CPU", "NONE") and not enable_tpu
     script_path = job["script_path"]
     script_args = job.get("script_args", [])
@@ -375,7 +376,7 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
             "from kaggle.api.kaggle_api_extended import KaggleApi\n"
             "api = KaggleApi(); api.authenticate()\n"
             f"sdir = {repr(stage_dir)}\n"
-            f"tout = {repr(str(min(int(job.get('timeout_sec', 1800)), 1200 if enable_gpu else 7200)))}\n"
+            f"tout = {repr(str(int(job.get('kernel_timeout_sec', job.get('timeout_sec', 1800)))))}\n"
             f"acc = {repr(acc if acc and acc.upper() not in ('CPU','NONE') else None)}\n"
             "def _try_push():\n"
             "    r = api.kernels_push(sdir, timeout=tout, acc=acc)\n"
@@ -433,10 +434,17 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
                 final_status = "failed"
                 break
         out_sub = os.path.join(run_dir, "outputs")
+        shutil.rmtree(out_sub, ignore_errors=True)
         os.makedirs(out_sub, exist_ok=True)
-        run_cmd(["kaggle", "kernels", "output", kernel_ref, "-p", out_sub, "-o"], env=kaggle_env, timeout=300)
+        out = run_cmd(["kaggle", "kernels", "output", kernel_ref, "-p", out_sub, "-o"], env=kaggle_env, timeout=300)
+        if final_status == "completed" and out.returncode != 0:
+            final_status = "output_error"
         all_output_files = sorted(os.listdir(out_sub))
-        bundle_meta = _upload_bundle_if_requested(out_sub)
+        mp4_count = sum(1 for root, _, files in os.walk(out_sub) for fn in files if fn.lower().endswith(".mp4") and os.path.getsize(os.path.join(root, fn)) > 0)
+        if final_status == "completed" and mp4_count < int(job.get("expected_mp4_count", 1)):
+            final_status = "missing_outputs"
+        if final_status == "completed" and job.get("upload_bundle", True):
+            bundle_meta = _upload_bundle_if_requested(out_sub)
         copied_files = _copy_small_outputs(out_sub, run_dir)
 
     payload = {
@@ -459,8 +467,8 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
         json.dump(payload, rf, ensure_ascii=False, indent=2)
         rf.write("\n")
 
-    if final_status == "failed":
-        raise RuntimeError(f"Kaggle kernel {kernel_ref} ended with error; inspect logs in result report.")
+    if wait_for_completion and final_status != "completed":
+        raise RuntimeError(f"Kaggle kernel {kernel_ref} did not complete with expected videos (status: {final_status}); inspect result and logs.")
     return payload
 
 
@@ -549,6 +557,9 @@ def cmd_run_queue(args: argparse.Namespace) -> int:
         job_id = job["id"]
         run_dir = os.path.join(args.runs_dir, job_id)
         os.makedirs(run_dir, exist_ok=True)
+        result_path = os.path.join(run_dir, "result.json")
+        if os.path.isfile(result_path):
+            os.remove(result_path)
         print(f"=== Running job {job_id} ({job.get('provider')} / {job.get('mode')}) ===", flush=True)
         try:
             prov = job["provider"]
@@ -566,9 +577,11 @@ def cmd_run_queue(args: argparse.Namespace) -> int:
             job["error"] = str(exc)
             job["finished_at_utc"] = utc_now()
             err_payload = {"job_id": job_id, "status": "failed", "error": str(exc), "timestamp_utc": utc_now()}
-            with open(os.path.join(run_dir, "result.json"), "w", encoding="utf-8") as ef:
-                json.dump(err_payload, ef, ensure_ascii=False, indent=2)
-                ef.write("\n")
+            result_path = os.path.join(run_dir, "result.json")
+            if not os.path.exists(result_path):
+                with open(result_path, "w", encoding="utf-8") as ef:
+                    json.dump(err_payload, ef, ensure_ascii=False, indent=2)
+                    ef.write("\n")
             print(f"[ERROR] Job {job_id} failed: {exc}", file=sys.stderr, flush=True)
 
     with open(qpath, "w", encoding="utf-8") as f:
