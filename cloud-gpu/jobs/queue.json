@@ -1,7 +1,7 @@
 {
   "jobs": [
     {
-      "id": "probe-quota-enums",
+      "id": "inspect-tpu-sdk",
       "provider": "probe",
       "mode": "probe",
       "accelerator": "",
@@ -13,17 +13,37 @@
       "status": "pending"
     },
     {
-      "id": "probe-tpu-v5e8-hw",
+      "id": "status-tpu-probe-now",
       "provider": "kaggle",
-      "mode": "run",
-      "accelerator": "TpuV5E8",
+      "mode": "status",
       "kernel_slug": "d4-tpu-v5e8-hw-probe",
-      "script_path": "cloud-gpu/scripts/kaggle_tpu_probe.py",
-      "script_args": [],
-      "extra_pip": [],
-      "wait": true,
-      "timeout_sec": 360,
-      "kernel_timeout_sec": 600,
+      "status": "pending"
+    },
+    {
+      "id": "output-tpu-probe-now",
+      "provider": "kaggle",
+      "mode": "output",
+      "kernel_slug": "d4-tpu-v5e8-hw-probe",
+      "upload_bundle": false,
+      "wait": false,
+      "timeout_sec": 60,
+      "status": "pending"
+    },
+    {
+      "id": "status-tpu-old-nov26",
+      "provider": "kaggle",
+      "mode": "status",
+      "kernel_slug": "tpu-job-d4-bubu-v5e8",
+      "status": "pending"
+    },
+    {
+      "id": "output-tpu-old-nov26",
+      "provider": "kaggle",
+      "mode": "output",
+      "kernel_slug": "tpu-job-d4-bubu-v5e8",
+      "upload_bundle": false,
+      "wait": false,
+      "timeout_sec": 60,
       "status": "pending"
     }
   ]

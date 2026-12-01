@@ -142,28 +142,24 @@ def execute_probe(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
             report["kaggle"]["authenticated"] = True
             report["kaggle"]["username"] = uname
             qcode = (
-                "import json\n"
+                "import inspect, json\n"
                 "from kaggle.api.kaggle_api_extended import KaggleApi\n"
                 "api = KaggleApi(); api.authenticate()\n"
-                "from kagglesdk.kernels.types.kernels_api_service import ApiGetAcceleratorQuotaStatisticsRequest\n"
+                "from kagglesdk.kernels.types.kernels_api_service import ApiGetAcceleratorQuotaStatisticsRequest, ApiSaveKernelRequest\n"
                 "with api.build_kaggle_client() as c:\n"
                 "    r = c.kernels.kernels_api_client.get_accelerator_quota_statistics(ApiGetAcceleratorQuotaStatisticsRequest())\n"
                 "    print('QUOTA_JSON=' + json.dumps(str(r)))\n"
-                "try:\n"
-                "    import inspect\n"
-                "    from kagglesdk.kernels.types import kernels_enums\n"
-                "    enums = {n: [m.name for m in obj] for n, obj in inspect.getmembers(kernels_enums) if hasattr(obj, '__members__')}\n"
-                "    print('ENUMS_JSON=' + json.dumps(enums))\n"
-                "except Exception as ex:\n"
-                "    print('ENUMS_ERR=' + str(ex))\n"
-                "try:\n"
-                "    import inspect\n"
-                "    print('PUSH_SIG=' + str(inspect.signature(api.kernels_push)))\n"
-                "except Exception as ex:\n"
-                "    print('PUSH_SIG_ERR=' + str(ex))\n"
+                "print('--- KERNELS_PUSH_SRC ---')\n"
+                "print(inspect.getsource(api.kernels_push))\n"
+                "print('--- SAVE_KERNEL_REQ_FIELDS ---')\n"
+                "print([a for a in dir(ApiSaveKernelRequest()) if not a.startswith('_')])\n"
+                "import kagglesdk.kernels.types as kt\n"
+                "import pkgutil\n"
+                "for m in pkgutil.iter_modules(kt.__path__):\n"
+                "    print('MOD:', m.name)\n"
             )
             qres = run_cmd([sys.executable, "-c", qcode], env=kaggle_env, timeout=45)
-            report["kaggle"]["quota_raw"] = (qres.stdout or qres.stderr).strip()[:4000]
+            report["kaggle"]["quota_raw"] = (qres.stdout or qres.stderr).strip()[:12000]
         except Exception as exc:
             report["kaggle"]["error"] = str(exc)
 
