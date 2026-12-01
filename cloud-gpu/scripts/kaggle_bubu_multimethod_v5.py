@@ -418,6 +418,32 @@ def run_worker_gpu0_tooncrafter(assets_dir: pathlib.Path, out_dir: pathlib.Path)
     )
     _ = pl
 
+    # FIX (xformers shim): ToonCrafter's VAE/attention modules reference the 'xformers' module at call time,
+    # and Kaggle's image does not ship it (NameError). Register a tiny SDPA-backed stand-in for
+    # xformers.ops.memory_efficient_attention ONLY when the real package is missing.
+    import sys as _sys, types as _types
+    try:
+        import xformers  # noqa: F401
+    except ImportError:
+        def _xf_memory_efficient_attention(q, k, v, attn_bias=None, op=None, **kw):
+            import torch.nn.functional as _Fx
+            if attn_bias is not None:
+                raise NotImplementedError("xformers shim: attn_bias not supported")
+            squeeze = q.dim() == 3
+            if squeeze:  # (B*H, M, K) -> treat as (B, M, 1, K)
+                q, k, v = q.unsqueeze(2), k.unsqueeze(2), v.unsqueeze(2)
+            out = _Fx.scaled_dot_product_attention(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2))
+            out = out.transpose(1, 2)
+            return out.squeeze(2) if squeeze else out
+        _xf_ops = _types.ModuleType("xformers.ops")
+        _xf_ops.memory_efficient_attention = _xf_memory_efficient_attention
+        _xf = _types.ModuleType("xformers")
+        _xf.__version__ = "0.0.20"
+        _xf.ops = _xf_ops
+        _sys.modules["xformers"] = _xf
+        _sys.modules["xformers.ops"] = _xf_ops
+        print("[GPU0-ToonCrafter] xformers not installed -> using SDPA shim", flush=True)
+
     # FIX (attn_mask): ToonCrafter's FrozenOpenCLIPEmbedder passes a raw 2D [L,S] text mask.
     # Torch SDPA (mem-efficient kernel) rejects 2D masks ("2D attn_mask ... should be (1, 1)").
     # Normalise to a 4D broadcastable mask; if it still cannot match q/k lengths, drop it once (logged).
