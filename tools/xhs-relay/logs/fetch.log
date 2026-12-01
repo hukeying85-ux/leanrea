@@ -1,24 +1,76 @@
 queue: 1 job(s); cookie: no
-== https://www.rednote.com/discovery/item/6af66414000000002203bdb3?share_from_user_hidden=true&xsec_source=app_share&type=normal&xsec_token=CBv4T95OeuD3R3Bdkxg1mtEyw7miyZbJqbIcN6QQQqtLw=&author_share=1&shareRedId=ODc1MzpJOTw2NzUyOTgwNjY1OTk3SjxK
-   -> skills/xhs-wallpaper-replica/examples/newyear-blessing-6af66414/01-原片
-   page: {'http_status': 200, 'final_url': 'https://www.rednote.com/discovery/item/6af66414000000002203bdb3?share_from_user_hidden=true&xsec_source=app_share&type=normal&xsec_token=CBv4T95OeuD3R3Bdkxg1mtEyw7miyZbJqbIcN6QQQqtLw=&author_share=1&shareRedId=ODc1MzpJOTw2NzUyOTgwNjY1OTk3SjxK', 'html_bytes': 353577} parse=json title='祝福文字 新年壁纸 |' images=4
-  [01] original -> OK JPEG (1888, 4096) 3075143B 
-  [01] png      -> OK PNG (1888, 4096) 14262758B 
-  [01] jpeg     -> OK JPEG (1888, 4096) 1511196B 
-  [01] display  -> OK WEBP (1080, 2343) 525124B 
-  [02] original -> OK JPEG (1888, 4096) 3069061B 
-  [02] png      -> OK PNG (1888, 4096) 14257614B 
-  [02] jpeg     -> OK JPEG (1888, 4096) 1506797B 
-  [02] display  -> OK WEBP (1080, 2343) 525154B 
-  [03] original -> OK JPEG (1888, 4096) 3081300B 
-  [03] png      -> OK PNG (1888, 4096) 14285125B 
-  [03] jpeg     -> OK JPEG (1888, 4096) 1513661B 
-  [03] display  -> OK WEBP (1080, 2343) 525794B 
-  [04] original -> OK JPEG (1888, 4096) 3071539B 
-  [04] png      -> OK PNG (1888, 4096) 14255323B 
-  [04] jpeg     -> OK JPEG (1888, 4096) 1506847B 
-  [04] display  -> OK WEBP (1080, 2343) 523764B 
-   saved 4/4 images to skills/xhs-wallpaper-replica/examples/newyear-blessing-6af66414/01-原片
+== https://www.rednote.com/discovery/item/6b0ea64c0000000034010a50?share_from_user_hidden=true&xsec_source=app_share&type=normal&xsec_token=CB8zw7dtPX05nvqV7oHHkknxMmnUzf5vZZhfnMkSflxig=&author_share=1&shareRedId=ODc1MzpJOTw2NzUyOTgwNjY1OTk3SjxK&apptime=1796125100&track_code=9S0uM8EoCJR
+   -> skills/xhs-wallpaper-replica/examples/wangzhe-14-6b0ea64c/01-原片
+   page: {'http_status': 200, 'final_url': 'https://www.rednote.com/discovery/item/6b0ea64c0000000034010a50?share_from_user_hidden=true&xsec_source=app_share&type=normal&xsec_token=CB8zw7dtPX05nvqV7oHHkknxMmnUzf5vZZhfnMkSflxig=&author_share=1&shareRedId=ODc1MzpJOTw2NzUyOTgwNjY1OTk3SjxK&apptime=1796125100&track_code=9S0uM8EoCJR', 'html_bytes': 377811} parse=json title='王者荣耀14' images=17
+  [01] original -> OK JPEG (1079, 1439) 937275B 
+  [01] png      -> OK PNG (1079, 1439) 1926390B 
+  [01] jpeg     -> OK JPEG (1079, 1439) 195958B 
+  [01] display  -> OK WEBP (1079, 1439) 175374B 
+  [02] original -> OK JPEG (1079, 1439) 978227B 
+  [02] png      -> OK PNG (1079, 1439) 1965754B 
+  [02] jpeg     -> OK JPEG (1079, 1439) 210290B 
+  [02] display  -> OK WEBP (1079, 1439) 196842B 
+  [03] original -> OK JPEG (1079, 1439) 878118B 
+  [03] png      -> OK PNG (1079, 1439) 1809872B 
+  [03] jpeg     -> OK JPEG (1079, 1439) 176414B 
+  [03] display  -> OK WEBP (1079, 1439) 155536B 
+  [04] original -> OK JPEG (1079, 1439) 913429B 
+  [04] png      -> OK PNG (1079, 1439) 1848153B 
+  [04] jpeg     -> OK JPEG (1079, 1439) 189091B 
+  [04] display  -> OK WEBP (1079, 1439) 168044B 
+  [05] original -> OK JPEG (1079, 1439) 782766B 
+  [05] png      -> OK PNG (1079, 1439) 1659310B 
+  [05] jpeg     -> OK JPEG (1079, 1439) 153163B 
+  [05] display  -> OK WEBP (1079, 1439) 124152B 
+  [06] original -> OK JPEG (1079, 1439) 898231B 
+  [06] png      -> OK PNG (1079, 1439) 1839673B 
+  [06] jpeg     -> OK JPEG (1079, 1439) 183435B 
+  [06] display  -> OK WEBP (1079, 1439) 168240B 
+  [07] original -> OK JPEG (1079, 1439) 843135B 
+  [07] png      -> OK PNG (1079, 1439) 1773623B 
+  [07] jpeg     -> OK JPEG (1079, 1439) 157665B 
+  [07] display  -> OK WEBP (1079, 1439) 133500B 
+  [08] original -> OK JPEG (1079, 1439) 900608B 
+  [08] png      -> OK PNG (1079, 1439) 1829997B 
+  [08] jpeg     -> OK JPEG (1079, 1439) 181684B 
+  [08] display  -> OK WEBP (1079, 1439) 162270B 
+  [09] original -> OK JPEG (1079, 1439) 874837B 
+  [09] png      -> OK PNG (1079, 1439) 1807522B 
+  [09] jpeg     -> OK JPEG (1079, 1439) 175203B 
+  [09] display  -> OK WEBP (1079, 1439) 152456B 
+  [10] original -> OK JPEG (1079, 1439) 946676B 
+  [10] png      -> OK PNG (1079, 1439) 1921709B 
+  [10] jpeg     -> OK JPEG (1079, 1439) 199453B 
+  [10] display  -> OK WEBP (1079, 1439) 179968B 
+  [11] original -> OK JPEG (1079, 1439) 862586B 
+  [11] png      -> OK PNG (1079, 1439) 1741937B 
+  [11] jpeg     -> OK JPEG (1079, 1439) 170737B 
+  [11] display  -> OK WEBP (1079, 1439) 152990B 
+  [12] original -> OK JPEG (1079, 1439) 809956B 
+  [12] png      -> OK PNG (1079, 1439) 1696292B 
+  [12] jpeg     -> OK JPEG (1079, 1439) 158266B 
+  [12] display  -> OK WEBP (1079, 1439) 131290B 
+  [13] original -> OK JPEG (1079, 1439) 879197B 
+  [13] png      -> OK PNG (1079, 1439) 1814768B 
+  [13] jpeg     -> OK JPEG (1079, 1439) 179948B 
+  [13] display  -> OK WEBP (1079, 1439) 156738B 
+  [14] original -> OK JPEG (1079, 1439) 823668B 
+  [14] png      -> OK PNG (1079, 1439) 1704841B 
+  [14] jpeg     -> OK JPEG (1079, 1439) 158962B 
+  [14] display  -> OK WEBP (1079, 1439) 132710B 
+  [15] original -> OK JPEG (1079, 1439) 830956B 
+  [15] png      -> OK PNG (1079, 1439) 1733331B 
+  [15] jpeg     -> OK JPEG (1079, 1439) 164827B 
+  [15] display  -> OK WEBP (1079, 1439) 135724B 
+  [16] original -> OK JPEG (1079, 1439) 909121B 
+  [16] png      -> OK PNG (1079, 1439) 1922274B 
+  [16] jpeg     -> OK JPEG (1079, 1439) 196250B 
+  [16] display  -> OK WEBP (1079, 1439) 184940B 
+  [17] original -> OK JPEG (1079, 1439) 883679B 
+  [17] png      -> OK PNG (1079, 1439) 1803473B 
+  [17] jpeg     -> OK JPEG (1079, 1439) 179305B 
+  [17] display  -> OK WEBP (1079, 1439) 157468B 
+   saved 17/17 images to skills/xhs-wallpaper-replica/examples/wangzhe-14-6b0ea64c/01-原片
 
 == summary ==
-  4/4  https://www.rednote.com/discovery/item/6af66414000000002203bdb3?share_from_user_hidden=tru
+  17/17  https://www.rednote.com/discovery/item/6b0ea64c0000000034010a50?share_from_user_hidden=tru
