@@ -301,6 +301,12 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
         "DRIVE_UPLOAD_URI",
         "DRIVE_ENDPOINT_UPLOAD_URI",
         "DRIVE_RAW_UPLOAD_URI",
+        "DRIVE_TPU_MP4_UPLOAD_URI",
+        "DRIVE_TPU_REPORT_UPLOAD_URI",
+        "DRIVE_GPU_MP4_UPLOAD_URI",
+        "DRIVE_GPU_V2V_UPLOAD_URI",
+        "DRIVE_GPU_COMPARE_UPLOAD_URI",
+        "DRIVE_GPU_SHEET_UPLOAD_URI",
         "MODEL_PROXY_URL",
         "MODEL_PROXY_API_KEY",
         "LLMS_AVAILABLE",
@@ -446,7 +452,8 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
         os.makedirs(out_sub, exist_ok=True)
         run_cmd(["kaggle", "kernels", "output", kernel_ref, "-p", out_sub, "-o"], env=kaggle_env, timeout=300)
         all_output_files = sorted(os.listdir(out_sub))
-        bundle_meta = _upload_bundle_if_requested(out_sub)
+        if job.get("upload_bundle", True) and final_status == "completed" and any(fn.endswith(".mp4") for fn in all_output_files):
+            bundle_meta = _upload_bundle_if_requested(out_sub, job.get("bundle_uri_env", "DRIVE_BUNDLE_UPLOAD_URI"))
         copied_files = _copy_small_outputs(out_sub, run_dir)
 
     payload = {
