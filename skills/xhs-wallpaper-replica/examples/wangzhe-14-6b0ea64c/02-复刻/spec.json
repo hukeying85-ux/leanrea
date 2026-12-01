@@ -1,0 +1,18 @@
+{
+  "title": "王者荣耀14",
+  "subtitle": "原帖 #拼豆图纸 ，同风格 AI 复刻 ，仅供个人使用",
+  "canvas": [1079, 1439],
+  "prefix": "星月",
+  "pages": [
+    {"n": 1, "name": "紫鬟星语", "overlay": "lock", "anchor": "center"},
+    {"n": 2, "name": "银冠神光", "overlay": "lock", "anchor": "center"},
+    {"n": 3, "name": "月华仙子", "overlay": "home", "anchor": "center"},
+    {"n": 4, "name": "翠羽女妖", "overlay": "lock", "anchor": "center"},
+    {"n": 5, "name": "暗星剑客", "overlay": "lock", "anchor": "center"},
+    {"n": 6, "name": "星眸护法", "overlay": "lock", "anchor": "center"},
+    {"n": 7, "name": "惊鸿舞姬", "overlay": "home", "anchor": "center"},
+    {"n": 8, "name": "星辉元帅", "overlay": "lock", "anchor": "center"},
+    {"n": 9, "name": "金身尊者", "overlay": "lock", "anchor": "center"},
+    {"n": 10, "name": "夜澜少主", "overlay": "home", "anchor": "center"}
+  ]
+}
