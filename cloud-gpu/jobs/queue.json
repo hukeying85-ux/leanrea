@@ -1,15 +1,6 @@
 {
   "jobs": [
     {
-      "id": "fetch-d4-tpu-error-log",
-      "provider": "kaggle",
-      "mode": "output",
-      "kernel_slug": "d4-bubu-tpu-v5e8-replica",
-      "wait": false,
-      "upload_bundle": false,
-      "status": "pending"
-    },
-    {
       "id": "probe-ai10-exact-models-and-test",
       "provider": "local",
       "mode": "run",
