@@ -1,24 +1,19 @@
 {
   "jobs": [
     {
-      "id": "amp-ml-svg-tpu-v5e8-review",
+      "id": "check-tpu-slot-status",
       "provider": "kaggle",
-      "mode": "run",
+      "mode": "status",
+      "accelerator": "TpuV5E8",
+      "kernel_slug": "d4-bubu-tpu-v5e8-replica",
+      "status": "pending"
+    },
+    {
+      "id": "check-amp-slot-status",
+      "provider": "kaggle",
+      "mode": "status",
       "accelerator": "TpuV5E8",
       "kernel_slug": "amp-ml-svg-tpu-v5e8-review",
-      "script_path": "cloud-gpu/scripts/kaggle_amp_svg_tpu.py",
-      "script_args": [],
-      "extra_pip": [
-        "scikit-learn",
-        "matplotlib",
-        "cairosvg",
-        "pillow"
-      ],
-      "wait": true,
-      "max_queued_sec": 360,
-      "timeout_sec": 1500,
-      "kernel_timeout_sec": 3600,
-      "upload_bundle": false,
       "status": "pending"
     }
   ]
