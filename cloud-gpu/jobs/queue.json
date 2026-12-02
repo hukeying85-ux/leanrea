@@ -1,7 +1,7 @@
 {
   "jobs": [
     {
-      "id": "check-tpu-slot-status",
+      "id": "check-d4-tpu-slot-before-amp",
       "provider": "kaggle",
       "mode": "status",
       "accelerator": "TpuV5E8",
@@ -9,12 +9,37 @@
       "status": "pending"
     },
     {
-      "id": "check-amp-slot-status",
+      "id": "amp-ml-svg-cpu-ai-review",
+      "provider": "local",
+      "mode": "run",
+      "accelerator": "CPU",
+      "script_path": "cloud-gpu/scripts/amp_svg_cpu_ai.py",
+      "script_args": [],
+      "timeout_sec": 1500,
+      "status": "pending"
+    },
+    {
+      "id": "amp-ml-svg-tpu-v5e8-review",
       "provider": "kaggle",
-      "mode": "status",
+      "mode": "run",
       "accelerator": "TpuV5E8",
       "kernel_slug": "amp-ml-svg-tpu-v5e8-review",
-      "status": "pending"
+      "script_path": "cloud-gpu/scripts/kaggle_amp_svg_tpu.py",
+      "script_args": [],
+      "attach_files": [
+        "cloud-gpu/scripts/amp_svg_cpu_ai.py"
+      ],
+      "extra_pip": [
+        "scikit-learn",
+        "matplotlib",
+        "fonttools"
+      ],
+      "wait": true,
+      "max_queued_sec": 360,
+      "timeout_sec": 1500,
+      "kernel_timeout_sec": 3600,
+      "upload_bundle": false,
+      "status": "waiting_for_d4"
     }
   ]
 }
