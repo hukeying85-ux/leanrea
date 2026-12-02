@@ -134,28 +134,40 @@ def _strip_fences(text: str) -> str:
     return text
 
 
-def _loose_json_loads(text: str) -> Any | None:
-    """Parse model-emitted JSON tolerating raw control chars and fenced wrappers.
+def _unescape_one(s: str) -> str:
+    """Decode one layer of backslash-escaping, preserving UTF-8 text."""
+    return s.replace("\\\\", "\x01").replace('\\"', '"').replace("\x01", "\\")
 
-    Gemini occasionally emits literal newlines/tabs inside strings or a
-    '{...}' payload surrounded by prose. Returns None only when no JSON
-    object can be recovered.
-    """
-    candidates = [text]
+
+def _json_candidates(text: str) -> list[str]:
+    seeds = [text]
     start, end = text.find("{"), text.rfind("}")
     if start != -1 and end > start:
-        candidates.append(text[start : end + 1])
-    # Gemini (via the proxy) sometimes double-encodes its JSON: every quote
-    # arrives as \".  Decode that layer as an extra candidate.
-    candidates += [c.replace('\\"', '"').replace("\\/", "/") for c in list(candidates)]
-    for cand in candidates:
+        seeds.append(text[start : end + 1])
+    out: list[str] = []
+    for seed in seeds:
+        cur = seed
+        for _ in range(4):  # up to 3 nested escape layers
+            if cur not in out:
+                out.append(cur)
+            nxt = _unescape_one(cur)
+            if nxt == cur:
+                break
+            cur = nxt
+    return out
+
+
+def _loose_json_loads(text: str) -> Any | None:
+    """Parse model-emitted JSON tolerating fences, prose, CJK and nested
+    backslash-escaping layers around the document. Returns None only when no
+    JSON object can be recovered."""
+    for cand in _json_candidates(text):
         for strict in (True, False):
             try:
                 parsed = json.loads(cand, strict=strict)
             except Exception:
                 continue
             if isinstance(parsed, str):
-                # One more layer: a JSON string containing the JSON document.
                 inner = _loose_json_loads(parsed)
                 if inner is not None:
                     return inner
@@ -203,7 +215,7 @@ def ai_generate_content() -> dict[str, Any]:
         text = _strip_fences(str(text))
         parsed = _loose_json_loads(text)
         if parsed is None:
-            raise ValueError(f"unparseable JSON from model (first 300 chars): {text[:300]}")
+            raise ValueError(f"unparseable JSON from model; repr(first 240 chars): {text[:240]!r}")
         # Basic validation
         if not isinstance(parsed.get("stages"), list) or len(parsed["stages"]) != 5:
             raise ValueError(f"AI stages != 5 (got {type(parsed.get('stages')).__name__})")
