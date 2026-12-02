@@ -1,37 +1,25 @@
 {
   "jobs": [
     {
-      "id": "check-d4-tpu-v5e8-before",
+      "id": "probe-kaggle-quotas-now",
+      "provider": "probe",
+      "mode": "probe",
+      "status": "pending"
+    },
+    {
+      "id": "check-d4-tpu-v5e8-now",
       "provider": "kaggle",
       "mode": "status",
       "kernel_slug": "d4-bubu-tpu-v5e8-replica",
       "status": "pending"
     },
     {
-      "id": "run-round9-and-d4-gpu-dual-t4",
-      "provider": "kaggle",
+      "id": "probe-ai10-model-proxy",
+      "provider": "local",
       "mode": "run",
-      "accelerator": "NvidiaTeslaT4",
-      "kernel_slug": "r9-tom-jerry-and-d4-gpu-replica",
-      "script_path": "cloud-gpu/scripts/kaggle_round9_and_d4_gpu.py",
-      "script_args": [
-        "--assets-dir",
-        "/tmp/assets",
-        "--out-dir",
-        "/kaggle/working"
-      ],
-      "extra_pip": [],
-      "upload_bundle": false,
-      "wait": true,
-      "timeout_sec": 1500,
-      "kernel_timeout_sec": 3600,
-      "status": "pending"
-    },
-    {
-      "id": "check-d4-tpu-v5e8-after",
-      "provider": "kaggle",
-      "mode": "status",
-      "kernel_slug": "d4-bubu-tpu-v5e8-replica",
+      "script_path": "cloud-gpu/scripts/probe_ai_proxy_and_test.py",
+      "script_args": [],
+      "timeout_sec": 240,
       "status": "pending"
     }
   ]

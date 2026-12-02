@@ -566,6 +566,33 @@ def cmd_run_queue(args: argparse.Namespace) -> int:
                 res = execute_probe(job, run_dir)
             elif prov == "kaggle":
                 res = execute_kaggle_job(job, run_dir)
+            elif prov == "local":
+                script_path = job["script_path"]
+                script_args = [str(a) for a in job.get("script_args", [])]
+                out_p = os.path.join(run_dir, "local_stdout.txt")
+                res_p = os.path.join(run_dir, "result.json")
+                env = dict(os.environ)
+                env["LOCAL_RUN_DIR"] = run_dir
+                r = run_cmd([sys.executable, script_path, *script_args], env=env, timeout=int(job.get("timeout_sec", 300)))
+                with open(out_p, "w", encoding="utf-8") as lf:
+                    lf.write(r.stdout + "\n--- STDERR ---\n" + r.stderr)
+                res = {
+                    "job_id": job_id,
+                    "provider": "local",
+                    "returncode": r.returncode,
+                    "status": "completed" if r.returncode == 0 else "failed",
+                    "stdout_tail": r.stdout[-4000:],
+                    "stderr_tail": r.stderr[-2000:],
+                    "finished_at_utc": utc_now(),
+                }
+                probe_json = os.path.join(run_dir, "ai_proxy_probe.json")
+                if os.path.isfile(probe_json):
+                    with open(probe_json, "r", encoding="utf-8") as pf:
+                        res["report"] = json.load(pf)
+                with open(res_p, "w", encoding="utf-8") as rf:
+                    json.dump(res, rf, ensure_ascii=False, indent=2)
+                if r.returncode != 0:
+                    raise RuntimeError(f"Local script {script_path} exited {r.returncode}: {r.stderr[-400:]}")
             else:
                 raise ValueError(f"Unsupported provider: {prov}")
             job["status"] = res.get("status", "completed")
