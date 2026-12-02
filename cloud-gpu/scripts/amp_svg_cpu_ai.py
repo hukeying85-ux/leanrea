@@ -121,6 +121,39 @@ FALLBACK_CONTENT: dict[str, Any] = {
 }
 
 
+def _strip_fences(text: str) -> str:
+    text = text.strip()
+    if text.startswith("```"):
+        # Drop the first fence line and a trailing fence, if present.
+        body = text.split("\n", 1)[-1]
+        if body.rstrip().endswith("```"):
+            body = body.rstrip()[:-3]
+        text = body.strip()
+        if text.lower().startswith("json"):
+            text = text[4:].strip()
+    return text
+
+
+def _loose_json_loads(text: str) -> Any | None:
+    """Parse model-emitted JSON tolerating raw control chars and fenced wrappers.
+
+    Gemini occasionally emits literal newlines/tabs inside strings or a
+    '{...}' payload surrounded by prose. Returns None only when no JSON
+    object can be recovered.
+    """
+    candidates = [text]
+    start, end = text.find("{"), text.rfind("}")
+    if start != -1 and end > start:
+        candidates.append(text[start : end + 1])
+    for cand in candidates:
+        for strict in (True, False):
+            try:
+                return json.loads(cand, strict=strict)
+            except Exception:
+                continue
+    return None
+
+
 def ai_generate_content() -> dict[str, Any]:
     proxy_url = os.environ.get("MODEL_PROXY_URL", "").strip().rstrip("/")
     proxy_key = os.environ.get("MODEL_PROXY_API_KEY", "").strip()
@@ -129,16 +162,18 @@ def ai_generate_content() -> dict[str, Any]:
     prompt = (
         "You are a senior reviewer in antimicrobial peptide (AMP) bioinformatics. "
         "Design a publication-ready scientific review figure for 'Machine Learning for Antimicrobial Peptide Screening'. "
-        "Return STRICT JSON only (no markdown) with keys: title_en, title_zh, subtitle_en, stages (array of 5 objects "
-        "with n,en,zh,items[3]), models (array of 3 objects with name,strength,limit), challenges (array of 4 strings), "
-        "caption_en, outline_zh. Keep each items entry <= 38 chars. Focus on: data resources (APD/DBAASP/CAMPR3/DRAMP), "
+        "Return STRICT compact JSON on a SINGLE line (no markdown fences, no pretty printing) with keys: "
+        "title_en, title_zh, subtitle_en, stages (array of 5 objects with n,en,zh,items[3]), "
+        "models (array of 3 objects with name,strength,limit), challenges (array of 4 strings), caption_en, outline_zh. "
+        "All string values must be single-line; never use a literal newline, tab, or an unescaped double quote inside a string. "
+        "Keep each items entry <= 38 characters. Focus on: data resources (APD/DBAASP/CAMPR3/DRAMP), "
         "feature encoding (physicochemical, AAindex, ProtVec, ESM), models (SVM/RF/XGBoost, CNN/Transformer, LLM), "
         "validation (MIC/hemolysis/cytotoxicity), mechanism (membrane disruption, D-amino acid, delivery)."
     )
     payload = {
         "model": "google/gemini-3-flash-preview",
         "messages": [{"role": "user", "content": prompt}],
-        "max_tokens": 1400,
+        "max_tokens": 2200,
         "temperature": 0.3,
     }
     req = urllib.request.Request(
@@ -153,20 +188,18 @@ def ai_generate_content() -> dict[str, Any]:
             body = json.loads(resp.read().decode("utf-8", errors="replace"))
         sec = round(time.time() - t0, 2)
         text = body["choices"][0]["message"].get("content", "")
-        # Strip markdown fences if present
-        text = text.strip()
-        if text.startswith("```"):
-            text = text.split("```", 2)[1] if text.count("```") >= 2 else text
-            text = text.strip()
-            if text.startswith("json"):
-                text = text[4:].strip()
-        parsed = json.loads(text)
+        if isinstance(text, list):
+            text = "\n".join(str(p.get("text", "")) if isinstance(p, dict) else str(p) for p in text)
+        text = _strip_fences(str(text))
+        parsed = _loose_json_loads(text)
+        if parsed is None:
+            raise ValueError(f"unparseable JSON from model (first 300 chars): {text[:300]}")
         # Basic validation
         if not isinstance(parsed.get("stages"), list) or len(parsed["stages"]) != 5:
-            raise ValueError("AI stages != 5")
+            raise ValueError(f"AI stages != 5 (got {type(parsed.get('stages')).__name__})")
         return {"source": "ai_gemini3_flash", "content": parsed, "usage": body.get("usage"), "sec": sec, "raw_chars": len(text)}
     except Exception as exc:
-        return {"source": "fallback_ai_error", "content": FALLBACK_CONTENT, "error": str(exc)[:400], "sec": round(time.time() - t0, 2)}
+        return {"source": "fallback_ai_error", "content": FALLBACK_CONTENT, "error": str(exc)[:500], "sec": round(time.time() - t0, 2)}
 
 
 def normalize_content(raw: dict[str, Any]) -> dict[str, Any]:
@@ -241,12 +274,8 @@ def ai_vision_qc(png_path: pathlib.Path) -> dict[str, Any]:
         if isinstance(text, list):
             text = "\n".join(str(part.get("text", "")) if isinstance(part, dict) else str(part) for part in text)
         text = str(text).strip()
-        cleaned = text[7:-3].strip() if text.startswith("```json") and text.endswith("```") else text
-        parsed: Any = None
-        try:
-            parsed = json.loads(cleaned)
-        except Exception:
-            pass
+        cleaned = _strip_fences(text)
+        parsed = _loose_json_loads(cleaned)
         return {"ok": True, "model": "google/gemini-3-flash-preview", "sec": round(time.time() - t0, 2),
                 "usage": body.get("usage"), "assessment": parsed, "reply": text[:2600]}
     except Exception as exc:
