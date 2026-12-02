@@ -145,12 +145,22 @@ def _loose_json_loads(text: str) -> Any | None:
     start, end = text.find("{"), text.rfind("}")
     if start != -1 and end > start:
         candidates.append(text[start : end + 1])
+    # Gemini (via the proxy) sometimes double-encodes its JSON: every quote
+    # arrives as \".  Decode that layer as an extra candidate.
+    candidates += [c.replace('\\"', '"').replace("\\/", "/") for c in list(candidates)]
     for cand in candidates:
         for strict in (True, False):
             try:
-                return json.loads(cand, strict=strict)
+                parsed = json.loads(cand, strict=strict)
             except Exception:
                 continue
+            if isinstance(parsed, str):
+                # One more layer: a JSON string containing the JSON document.
+                inner = _loose_json_loads(parsed)
+                if inner is not None:
+                    return inner
+                continue
+            return parsed
     return None
 
 
