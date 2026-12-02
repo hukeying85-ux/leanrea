@@ -1,20 +1,16 @@
 {
   "jobs": [
     {
-      "id": "probe-kaggle-quotas-now",
-      "provider": "probe",
-      "mode": "probe",
-      "status": "pending"
-    },
-    {
-      "id": "check-d4-tpu-v5e8-now",
+      "id": "fetch-d4-tpu-error-log",
       "provider": "kaggle",
-      "mode": "status",
+      "mode": "output",
       "kernel_slug": "d4-bubu-tpu-v5e8-replica",
+      "wait": false,
+      "upload_bundle": false,
       "status": "pending"
     },
     {
-      "id": "probe-ai10-model-proxy",
+      "id": "probe-ai10-exact-models-and-test",
       "provider": "local",
       "mode": "run",
       "script_path": "cloud-gpu/scripts/probe_ai_proxy_and_test.py",

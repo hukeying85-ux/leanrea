@@ -268,6 +268,14 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
         if do_upload:
             os.environ["RELAY_HARVEST_DONE"] = "1"
         copied = _copy_small_outputs(out_sub, run_dir)
+        log_tail = ""
+        for fn in sorted(os.listdir(out_sub)):
+            if fn.endswith(".log") or fn.endswith(".txt"):
+                try:
+                    with open(os.path.join(out_sub, fn), "r", encoding="utf-8", errors="replace") as lf:
+                        log_tail += f"\n=== {fn} ===\n" + lf.read()[-6000:]
+                except Exception:
+                    pass
         payload = {
             "job_id": job["id"],
             "provider": "kaggle",
@@ -277,6 +285,7 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
             "status_history": status_history,
             "copied_files": copied,
             "all_output_files": sorted(os.listdir(out_sub)),
+            "log_tail": log_tail[-8000:],
             "bundle_upload": bundle_meta,
             "cli_output": (out.stdout or out.stderr).strip()[:800],
             "fetched_at_utc": utc_now(),
@@ -571,7 +580,7 @@ def cmd_run_queue(args: argparse.Namespace) -> int:
                 script_args = [str(a) for a in job.get("script_args", [])]
                 out_p = os.path.join(run_dir, "local_stdout.txt")
                 res_p = os.path.join(run_dir, "result.json")
-                env = dict(os.environ)
+                env, _ = resolve_kaggle_env()
                 env["LOCAL_RUN_DIR"] = run_dir
                 r = run_cmd([sys.executable, script_path, *script_args], env=env, timeout=int(job.get("timeout_sec", 300)))
                 with open(out_p, "w", encoding="utf-8") as lf:
