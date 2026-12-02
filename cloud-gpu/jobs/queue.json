@@ -16,7 +16,9 @@
       "script_path": "cloud-gpu/scripts/amp_svg_cpu_ai.py",
       "script_args": [],
       "timeout_sec": 1500,
-      "status": "pending"
+      "status": "completed",
+      "finished_at_utc": "2026-12-02T09:33:43Z",
+      "note": "Interim figure delivered to Drive (AI-gemini3-flash content; synthetic-metrics smoke test; C1/C2/C3/C4 uploaded). TPU deliverable pending d4 slot."
     },
     {
       "id": "amp-ml-svg-tpu-v5e8-review",

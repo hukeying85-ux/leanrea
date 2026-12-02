@@ -483,7 +483,7 @@ def render_figure(
     # Title block
     ax.text(7, 7.55, content.get("title_en", ""), ha="center", va="center", fontsize=15, weight="bold", color=TEAL_DARK)
     ax.text(7, 7.18, content.get("title_zh", ""), ha="center", va="center", fontsize=11, color=SLATE)
-    ax.text(7, 6.88, content.get("subtitle_en", ""), ha="center", va="center", fontsize=8.5, style="italic", color="#4A6B74", wrap=True)
+    ax.text(7, 6.88, content.get("subtitle_en", ""), ha="center", va="center", fontsize=8.5, style="italic", color="#2F5866", wrap=True)
     ax.plot([1.2, 12.8], [6.68, 6.68], color=TEAL, lw=2, solid_capstyle="round")
 
     # Five-stage workflow
@@ -559,7 +559,7 @@ def render_figure(
     caption = content.get("caption_en", "").strip()
     if len(caption) > 185:
         caption = caption[:185].rsplit(" ", 1)[0] + "…"
-    ax.text(0.55, 0.035, caption, fontsize=6.0, color="#555555", va="bottom", ha="left", wrap=True)
+    ax.text(0.55, 0.035, caption, fontsize=6.8, color="#333333", va="bottom", ha="left", wrap=True)
     ax.text(13.45, 0.035, footer_text, fontsize=6.2, color="#555555", va="bottom", ha="right")
 
     fig.savefig(out_svg, format="svg", bbox_inches="tight")
