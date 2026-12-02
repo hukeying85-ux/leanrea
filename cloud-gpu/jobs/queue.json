@@ -1,21 +1,18 @@
 {
   "jobs": [
     {
-      "id": "d4-tpu-v5e8-sdxl-controlnet-hd",
+      "id": "amp-ml-svg-tpu-v5e8-review",
       "provider": "kaggle",
       "mode": "run",
       "accelerator": "TpuV5E8",
-      "kernel_slug": "d4-bubu-tpu-v5e8-replica",
-      "script_path": "cloud-gpu/scripts/kaggle_d4_tpu_v5e8_hd_replica.py",
+      "kernel_slug": "amp-ml-svg-tpu-v5e8-review",
+      "script_path": "cloud-gpu/scripts/kaggle_amp_svg_tpu.py",
       "script_args": [],
       "extra_pip": [
-        "tokenizers==0.21.0",
-        "transformers==4.48.3",
-        "diffusers==0.32.2",
-        "accelerate==1.2.1",
-        "safetensors>=0.4.5",
-        "opencv-python-headless",
-        "imageio-ffmpeg"
+        "scikit-learn",
+        "matplotlib",
+        "cairosvg",
+        "pillow"
       ],
       "wait": true,
       "max_queued_sec": 360,
