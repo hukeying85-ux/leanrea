@@ -136,7 +136,31 @@ def _strip_fences(text: str) -> str:
 
 def _unescape_one(s: str) -> str:
     """Decode one layer of backslash-escaping, preserving UTF-8 text."""
-    return s.replace("\\\\", "\x01").replace('\\"', '"').replace("\x01", "\\")
+    return (
+        s.replace("\\\\", "\x01")
+        .replace('\\"', '"')
+        .replace("\\n", "\n")
+        .replace("\\t", "\t")
+        .replace("\\/", "/")
+        .replace("\x01", "\\")
+    )
+
+
+def _string_layers(text: str) -> list[str]:
+    """If `text` is a JSON string literal (a document encoded as one), yield
+    successive decoded layers: text, json.loads('"'+text+'"'), and so on."""
+    layers = [text]
+    cur = text
+    for _ in range(4):
+        try:
+            nxt = json.loads('"' + cur + '"', strict=False)
+        except Exception:
+            break
+        if not isinstance(nxt, str) or nxt == cur:
+            break
+        layers.append(nxt)
+        cur = nxt
+    return layers
 
 
 def _json_candidates(text: str) -> list[str]:
@@ -145,15 +169,26 @@ def _json_candidates(text: str) -> list[str]:
     if start != -1 and end > start:
         seeds.append(text[start : end + 1])
     out: list[str] = []
+
+    def _push(cand: str) -> None:
+        if cand not in out:
+            out.append(cand)
+        s, e = cand.find("{"), cand.rfind("}")
+        if s != -1 and e > s:
+            sub = cand[s : e + 1]
+            if sub not in out:
+                out.append(sub)
+
     for seed in seeds:
-        cur = seed
-        for _ in range(4):  # up to 3 nested escape layers
-            if cur not in out:
-                out.append(cur)
-            nxt = _unescape_one(cur)
-            if nxt == cur:
-                break
-            cur = nxt
+        for layer in _string_layers(seed):
+            _push(layer)
+            cur = layer
+            for _ in range(3):  # backup: manual one-layer unescape rounds
+                nxt = _unescape_one(cur)
+                if nxt == cur:
+                    break
+                _push(nxt)
+                cur = nxt
     return out
 
 
