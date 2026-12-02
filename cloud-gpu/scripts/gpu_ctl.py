@@ -435,6 +435,8 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
 
     if wait_for_completion:
         poll_timeout = int(job.get("timeout_sec", 1200))
+        max_q_sec = int(job.get("max_queued_sec", 0))
+        q_deadline = time.time() + max_q_sec if max_q_sec > 0 else 0.0
         deadline = time.time() + poll_timeout
         while time.time() < deadline:
             time.sleep(20)
@@ -450,13 +452,20 @@ def execute_kaggle_job(job: dict[str, Any], run_dir: str) -> dict[str, Any]:
             if "error" in txt or "cancel" in txt:
                 final_status = "failed"
                 break
-        out_sub = os.path.join(run_dir, "outputs")
-        os.makedirs(out_sub, exist_ok=True)
-        run_cmd(["kaggle", "kernels", "output", kernel_ref, "-p", out_sub, "-o"], env=kaggle_env, timeout=300)
-        all_output_files = sorted(os.listdir(out_sub))
-        if job.get("upload_bundle", True) and final_status == "completed" and any(fn.endswith(".mp4") for fn in all_output_files):
-            bundle_meta = _upload_bundle_if_requested(out_sub, job.get("bundle_uri_env", "DRIVE_BUNDLE_UPLOAD_URI"))
-        copied_files = _copy_small_outputs(out_sub, run_dir)
+            if "running" in txt:
+                q_deadline = 0.0
+            elif "queued" in txt and q_deadline > 0 and time.time() > q_deadline:
+                final_status = "queued_on_kaggle"
+                print(f"[kaggle poll] Still QUEUED after {max_q_sec}s; leaving kernel running asynchronously on Kaggle.", flush=True)
+                break
+        if final_status in ("completed", "failed"):
+            out_sub = os.path.join(run_dir, "outputs")
+            os.makedirs(out_sub, exist_ok=True)
+            run_cmd(["kaggle", "kernels", "output", kernel_ref, "-p", out_sub, "-o"], env=kaggle_env, timeout=300)
+            all_output_files = sorted(os.listdir(out_sub))
+            if job.get("upload_bundle", True) and final_status == "completed" and any(fn.endswith(".mp4") for fn in all_output_files):
+                bundle_meta = _upload_bundle_if_requested(out_sub, job.get("bundle_uri_env", "DRIVE_BUNDLE_UPLOAD_URI"))
+            copied_files = _copy_small_outputs(out_sub, run_dir)
 
     payload = {
         "job_id": job["id"],

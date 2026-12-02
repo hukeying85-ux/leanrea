@@ -1,12 +1,27 @@
 {
   "jobs": [
     {
-      "id": "probe-ai10-exact-models-and-test",
-      "provider": "local",
+      "id": "d4-tpu-v5e8-sdxl-controlnet-hd",
+      "provider": "kaggle",
       "mode": "run",
-      "script_path": "cloud-gpu/scripts/probe_ai_proxy_and_test.py",
+      "accelerator": "TpuV5E8",
+      "kernel_slug": "d4-bubu-tpu-v5e8-replica",
+      "script_path": "cloud-gpu/scripts/kaggle_d4_tpu_v5e8_hd_replica.py",
       "script_args": [],
-      "timeout_sec": 240,
+      "extra_pip": [
+        "tokenizers==0.21.0",
+        "transformers==4.48.3",
+        "diffusers==0.32.2",
+        "accelerate==1.2.1",
+        "safetensors>=0.4.5",
+        "opencv-python-headless",
+        "imageio-ffmpeg"
+      ],
+      "wait": true,
+      "max_queued_sec": 360,
+      "timeout_sec": 1500,
+      "kernel_timeout_sec": 3600,
+      "upload_bundle": false,
       "status": "pending"
     }
   ]
