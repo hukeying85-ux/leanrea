@@ -1,12 +1,22 @@
 {
   "jobs": [
     {
-      "id": "check-d4-tpu-slot-before-amp",
+      "id": "d4-status-before-stop",
       "provider": "kaggle",
       "mode": "status",
       "accelerator": "TpuV5E8",
       "kernel_slug": "d4-bubu-tpu-v5e8-replica",
-      "status": "pending"
+      "status": "pending",
+      "note": "Stop the stuck d4 queued TPU job per user request 2026-12-02; then start the new 4K/beads TPU task."
+    },
+    {
+      "id": "stop-d4-tpu-v5e8",
+      "provider": "kaggle",
+      "mode": "delete",
+      "accelerator": "TpuV5E8",
+      "kernel_slug": "d4-bubu-tpu-v5e8-replica",
+      "status": "pending",
+      "note": "删除卡在队首的 d4 TPU v5e-8 kernel，释放 TPU 额度给 4K/拼豆新任务（用户明确指令）"
     },
     {
       "id": "amp-ml-svg-cpu-ai-review",
@@ -42,6 +52,26 @@
       "kernel_timeout_sec": 3600,
       "upload_bundle": false,
       "status": "waiting_for_d4"
+    },
+    {
+      "id": "catmouse-4k-beads-tpu",
+      "provider": "kaggle",
+      "mode": "run",
+      "accelerator": "TpuV5E8",
+      "kernel_slug": "catmouse-4k-beads-tpu",
+      "script_path": "cloud-gpu/scripts/kaggle_catmouse_4k_beads_tpu.py",
+      "script_args": [],
+      "extra_pip": [
+        "pillow",
+        "numpy"
+      ],
+      "wait": true,
+      "max_queued_sec": 1800,
+      "timeout_sec": 3000,
+      "kernel_timeout_sec": 3600,
+      "upload_bundle": false,
+      "status": "pending",
+      "note": "图片转4K(色调/锐化，非生成式) + 图片转拼豆（72列72色 Perler 量化）；测试素材为用户 Drive 公开文件夹中的 10 张复刻图；只消耗 TPU 额度，ai_calls=0"
     }
   ]
 }
