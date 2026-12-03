@@ -49,8 +49,9 @@
       "provider": "probe",
       "mode": "probe",
       "accelerator": "CPU",
-      "status": "pending",
-      "note": "Branch-local relay key probe after GitHub reconnect; this read-only setup step launches no TPU/GPU workload."
+      "status": "completed",
+      "finished_at_utc": "2026-12-03T03:01:36Z",
+      "note": "Completed via push-triggered relay run 47024301708; no TPU/GPU workload. Probe report shows Kaggle credentials and Model Proxy are not configured for this branch."
     }
   ]
 }
