@@ -107,8 +107,22 @@
       "wait": true,
       "timeout_sec": 3300,
       "upload_bundle": false,
+      "status": "completed",
+      "note": "等待 catmouse kernel 跑完（d4 已删除），取回 stdout/stderr + 产物列表；产物本体由 kernel 自己 PUT 回 Drive",
+      "finished_at_utc": "2026-12-03T02:25:44Z"
+    },
+    {
+      "id": "catmouse-4k-beads-tpu-longwait",
+      "provider": "kaggle",
+      "mode": "output",
+      "accelerator": "TpuV5E8",
+      "kernel_slug": "catmouse-4k-beads-tpu",
+      "wait": true,
+      "max_queue_sec": 5400,
+      "timeout_sec": 6300,
+      "upload_bundle": false,
       "status": "pending",
-      "note": "等待 catmouse kernel 跑完（d4 已删除），取回 stdout/stderr + 产物列表；产物本体由 kernel 自己 PUT 回 Drive"
+      "note": "长轮询等待 catmouse kernel 从 QUEUED 跑完；不重新 push（避免丢失排队位置）；kernel 完成后会自动 PUT bundle/report 到 Drive 子文件夹"
     }
   ]
 }
