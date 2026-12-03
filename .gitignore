@@ -19,3 +19,4 @@ outputs_v5_kissfix_and_cloudgpu/*
 !outputs_v5_kissfix_and_cloudgpu/_assets_B/
 !outputs_v5_kissfix_and_cloudgpu/05_B5_*.json
 deliver_tmp/
+image-search/

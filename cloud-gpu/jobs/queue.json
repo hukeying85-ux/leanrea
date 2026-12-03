@@ -137,7 +137,7 @@
         "cloud-gpu/scripts/esr_jax.py",
         "cloud-gpu/scripts/drive_put.py",
         "cloud-gpu/assets/mard221_palette.json",
-        "cloud-gpu/jobs/catmouse_beads_spec.json"
+        "cloud-gpu/jobs/catmouse_beads_spec_v2.json"
       ],
       "wait": true,
       "max_queued_sec": 1800,

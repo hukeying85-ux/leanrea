@@ -12,7 +12,7 @@ v2 相比 v1 的改动（v1 的 Drive 子文件夹一直是空的）:
 
 输入：Drive 公开文件夹「第9轮-猫和老鼠今晚先停战_KaggleGPU复刻10张_2026-12-01」中的 10 张 1440x3200 jpg。
 附件（gpu_ctl attach_files → /tmp/assets）：beads_pattern.py, beads_cover.py, upscale_4k.py, esr_jax.py, drive_put.py,
-                                           mard221_palette.json, catmouse_beads_spec.json
+                                           mard221_palette.json, catmouse_beads_spec_v2.json
 pip（脚本内自举，全部 --no-deps，避免升级 numpy 弄坏 TPU 版 jax）：realesrgan-ncnn-py(只取模型权重) ncnn resvg-py opencv-python-headless
 """
 import hashlib
@@ -98,7 +98,7 @@ def stage_pipeline():
     for f in ("beads_pattern.py", "beads_cover.py", "upscale_4k.py", "esr_jax.py"):
         shutil.copy(a / f, PIPE / "scripts" / f)
     shutil.copy(a / "mard221_palette.json", PIPE / "assets" / "mard221_palette.json")
-    shutil.copy(a / "catmouse_beads_spec.json", PIPE / "jobs" / "catmouse_beads_spec.json")
+    shutil.copy(a / "catmouse_beads_spec_v2.json", PIPE / "jobs" / "catmouse_beads_spec_v2.json")
     fd = Path.home() / ".fonts"
     fd.mkdir(exist_ok=True)
     for n, u in FONTS.items():
@@ -131,7 +131,7 @@ def main():
     extra = ["--only", only] if only else []
     for step, cmd in (
         ("4k", [sys.executable, str(PIPE / "scripts" / "upscale_4k.py"), "--src-dir", str(SRC), "--out-dir", str(OUT / "4K"), "--backend", "auto", *extra]),
-        ("beads", [sys.executable, str(PIPE / "scripts" / "beads_pattern.py"), "--spec", str(PIPE / "jobs" / "catmouse_beads_spec.json"),
+        ("beads", [sys.executable, str(PIPE / "scripts" / "beads_pattern.py"), "--spec", str(PIPE / "jobs" / "catmouse_beads_spec_v2.json"),
                    "--src-dir", str(SRC), "--out-dir", str(OUT / "拼豆图纸"), *extra]),
     ):
         ts = time.time()

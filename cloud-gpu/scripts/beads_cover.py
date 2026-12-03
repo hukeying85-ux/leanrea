@@ -37,7 +37,10 @@ def main():
     cov = Image.new("RGB", (cols * cw + 60, 230 + nrow * ch + 30), (255, 246, 236))
     d = ImageDraw.Draw(cov)
     d.text((40, 40), f"{a.title} {len(fs)} 款", fill=(59, 42, 30), font=font(64))
-    d.text((40, 132), "MARD 221 色号逐格标注 · 5/10 格辅助线 · 中心线 · 色号用量表 · 2.6mm 小豆约 14–20 cm",
+    metas = [json.load(open(f.replace("_成品预览.png", "_用量.json"), encoding="utf-8")) for f in fs]
+    sizes = [max(m["cols"], m["rows"]) * 0.26 for m in metas] or [0]
+    d.text((40, 132), f"MARD 221 色号逐格标注 · 像素平涂 + 连续描边 · 5/10 格辅助线 · 色号用量表 · "
+                      f"2.6mm 小豆成品约 {min(sizes):.0f}–{max(sizes):.0f} cm",
            fill=(122, 92, 69), font=font(30))
     for k, f in enumerate(fs):
         im = Image.open(f).convert("RGB")

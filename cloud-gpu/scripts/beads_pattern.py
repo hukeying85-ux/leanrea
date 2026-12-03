@@ -189,6 +189,15 @@ def refine_grabcut(rgb: np.ndarray, init_bg: np.ndarray, hints: dict | None = No
         x0, y0, x1, y1 = r
         return slice(int(y0 * h), max(int(y0 * h) + 1, int(y1 * h))), slice(int(x0 * w), max(int(x0 * w) + 1, int(x1 * w)))
 
+    if hints.get("fg_poly"):
+        # hand-traced silhouette (0-1 fractions): outside = sure BG, a shrunk copy = sure FG
+        poly_m = np.zeros((h, w), np.uint8)
+        for poly in hints["fg_poly"]:
+            pts = np.array([[x * w, y * h] for x, y in poly], np.int32)
+            cv2.fillPoly(poly_m, [pts], 1)
+        m[poly_m == 0] = cv2.GC_BGD
+        core = ndimage.binary_erosion(poly_m > 0, iterations=max(2, int(min(h, w) * 0.04)))
+        m[core] = cv2.GC_FGD
     for r in hints.get("bg_rects", []):
         m[rect(r)] = cv2.GC_BGD
     for r in hints.get("fg_rects", []):
@@ -261,6 +270,207 @@ def build_grid(img: Image.Image, cols: int, k: int, codes, pal_lab, cell_px: int
     grid = cleanup(grid, outline_code)
     grid = merge_rare(grid, pal_lab, min_count)
     return grid, bg, outline_code
+
+
+def assign_distinct(centers: np.ndarray, counts: np.ndarray, pal_lab: np.ndarray, w_l: float = 1.4,
+                    same_de: float = 9.0, min_sep: float = 12.0, n_cand: int = 8):
+    """Cluster centre -> MARD code, keeping visually different source colours on visually different beads.
+
+    Plain nearest-colour maps Jerry's salmon ear (228,129,88) to F18 and his brown head to G19 — two oranges
+    only ΔE 8.7 apart, so the ear vanishes. Here: lightness-weighted nearest first, then repair every pair of
+    far-apart clusters whose codes sit closer than `min_sep` by moving whichever cluster is cheaper to its next
+    candidate (cost weighted by bead count)."""
+    wv = np.array([w_l, 1.0, 1.0])
+    n = len(centers)
+    D = np.sqrt((((pal_lab[None] - centers[:, None]) * wv) ** 2).sum(-1))  # (n, P)
+    # neutral source (Tom's slate grey in night scenes) must not land on muddy purples/browns (M12, E23)
+    c_src = np.hypot(centers[:, 1], centers[:, 2])[:, None]
+    c_pal = np.hypot(pal_lab[:, 1], pal_lab[:, 2])[None]
+    D = D + 1.5 * np.clip(c_pal - c_src - 3.0, 0, None) * (c_src < 12)
+    cand = np.argsort(D, 1)[:, :n_cand]
+    pos = np.zeros(n, int)
+    src = np.linalg.norm(centers[:, None] - centers[None], axis=-1)
+    for _ in range(4 * n * n_cand):
+        codes_ = cand[np.arange(n), pos]
+        bad = None
+        for i in range(n):
+            for j in range(i + 1, n):
+                if src[i, j] > same_de and (codes_[i] == codes_[j] or np.linalg.norm(pal_lab[codes_[i]] - pal_lab[codes_[j]]) < min_sep):
+                    bad = (i, j)
+                    break
+            if bad:
+                break
+        if bad is None:
+            break
+        best = None
+        for i in bad:
+            if pos[i] + 1 < n_cand:
+                inc = (D[i, cand[i, pos[i] + 1]] - D[i, cand[i, pos[i]]]) * np.sqrt(counts[i] + 1)
+                if best is None or inc < best[0]:
+                    best = (inc, i)
+        if best is None:
+            break
+        pos[best[1]] += 1
+    return cand[np.arange(n), pos]
+
+
+def thin_cells(mask: np.ndarray, protect: np.ndarray) -> np.ndarray:
+    """Zhang-Suen thinning on the bead grid: 2-cell-thick inner lines -> 1 cell (protected cells never removed)."""
+    m = np.pad(mask.astype(np.uint8), 1)
+    pr = np.pad(protect, 1)
+    changed = True
+    while changed:
+        changed = False
+        for step in (0, 1):
+            P = [np.roll(np.roll(m, -dy, 0), -dx, 1) for dy, dx in
+                 ((-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1))]
+            B = sum(P)
+            seq = P + [P[0]]
+            A = sum(((seq[i] == 0) & (seq[i + 1] == 1)).astype(int) for i in range(8))
+            if step == 0:
+                c1, c2 = P[0] * P[2] * P[4], P[2] * P[4] * P[6]
+            else:
+                c1, c2 = P[0] * P[2] * P[6], P[0] * P[4] * P[6]
+            rem = (m == 1) & (B >= 2) & (B <= 6) & (A == 1) & (c1 == 0) & (c2 == 0) & ~pr
+            if rem.any():
+                m[rem] = 0
+                changed = True
+    return m[1:-1, 1:-1].astype(bool)
+
+
+# ----------------------------------------------------------------- pixel-art builder (小红书 图纸 style)
+def build_grid_pixel(img: Image.Image, cols: int, k: int, codes, pal_lab, cell_px: int = 14,
+                     bg_hints: dict | None = None, outline_thr: float = 0.14, merge_de: float = 7.0,
+                     min_count: int = 5, line_L: float = 46.0):
+    """小红书拼豆图纸风：小格数、平涂色块、连续 1 格描边、无孤立杂点。
+
+    与 build_grid 的区别（v5 被评「不清楚」的根因）：
+      * 先 mean-shift 平涂（去掉阴影渐变），颜色在「格子级」聚类而不是像素级 → 没有斑驳噪点；
+      * 剪影外圈强制描边（前景格只要挨着背景就是描边色）→ 轮廓连续闭合；
+      * 众数滤波 + 合并近色(ΔE<10) + 合并稀有色(<6 颗) → 6–10 个大色块。
+    """
+    import cv2
+
+    hints = bg_hints or {}
+    w, h = img.size
+    rows = max(1, round(cols * h / w))
+    cell_px = max(cell_px, int(round(w / cols)))  # ~source resolution, so stroke widths are measured in source px
+    src_px = cell_px / (w / cols)  # work px per source px
+    work = np.asarray(img.convert("RGB").resize((cols * cell_px, rows * cell_px), Image.LANCZOS))
+    lab = srgb_to_lab(work)
+    bg = background_mask(work, lab)
+    if hints.get("fg_poly") and hints.get("poly_exact"):
+        import cv2 as _cv2
+        pm = np.zeros(bg.shape, np.uint8)
+        for poly in hints["fg_poly"]:
+            _cv2.fillPoly(pm, [np.array([[x * pm.shape[1], y * pm.shape[0]] for x, y in poly], np.int32)], 1)
+        bg = pm == 0
+    elif hints.get("grabcut", False):
+        bg = refine_grabcut(work, bg, hints)
+    if bg.mean() > 0.85:
+        bg[:] = False
+    flat = cv2.pyrMeanShiftFiltering(np.ascontiguousarray(work[..., ::-1]), sp=int(hints.get("sp", cell_px)),
+                                     sr=int(hints.get("sr", 20)))[..., ::-1]
+    flab = srgb_to_lab(np.ascontiguousarray(flat))
+    lift = float(hints.get("lift", 0.0))
+    if lift > 0:  # night scenes: brighten fur shadows so they don't read as black ink
+        flab = flab.copy()
+        flab[..., 0] = flab[..., 0] + lift * (1 - flab[..., 0] / 100.0)
+    wb = float(hints.get("wb", 0.0))
+    if wb > 0:
+        a_, b_ = flab[..., 1], flab[..., 2]
+        neutral = (~bg) & (np.hypot(a_, b_) < 22) & (flab[..., 0] > 35)
+        if neutral.sum() > 200:
+            flab = flab.copy()
+            flab[..., 1] -= wb * float(a_[neutral].mean())
+            flab[..., 2] -= wb * float(b_[neutral].mean())
+    # ink = near-black, or clearly darker than its blurred surroundings (NOT the mean-shift image: mean-shift keeps
+    # thick black strokes black, so 'darker than flat' silently dropped every real outline)
+    Lw = lab[..., 0]
+    Lblur = ndimage.gaussian_filter(Lw, sigma=max(3.0, 4.0 * src_px * 2))
+    line = (Lw < float(hints.get("ink_L", 27))) | ((Lw < float(hints.get("line_L", line_L))) & (Lw < Lblur - 12))
+    # strokes thinner than ~1/4 cell (whiskers, fur hatching) are dropped; pupils / nose / brows survive
+    # cartoon outlines are 5-7 source px wide, whiskers / fur hatching 2-3 px -> open with ~4 source px
+    op = max(2, int(round(float(hints.get("stroke_px", 4.0)) * src_px)))
+    ink = ndimage.binary_opening(line, structure=np.ones((op, op), bool))
+    dark = ndimage.binary_opening(lab[..., 0] < 28, structure=np.ones((op, op), bool))
+
+    fg = np.zeros((rows, cols), bool)
+    is_out = np.zeros((rows, cols), bool)
+    feature = np.zeros((rows, cols), bool)
+    cell_lab = np.zeros((rows, cols, 3))
+    for r in range(rows):
+        for c in range(cols):
+            ys, xs = slice(r * cell_px, (r + 1) * cell_px), slice(c * cell_px, (c + 1) * cell_px)
+            m = ~bg[ys, xs]
+            if m.mean() <= 0.5:
+                continue
+            fg[r, c] = True
+            ln = ink[ys, xs] & m
+            if ln.sum() / m.sum() > float(hints.get("outline_thr", outline_thr)):
+                is_out[r, c] = True
+            if dark[ys, xs][m].mean() > float(hints.get("feature_thr", 0.22)):
+                feature[r, c] = True
+            body = m & ~line[ys, xs]
+            px = flab[ys, xs][body] if body.sum() >= 3 else flab[ys, xs][m]
+            cell_lab[r, c] = np.median(px, axis=0)
+    # keep the main figure only; fill pin-holes
+    fg = ndimage.binary_fill_holes(fg)
+    lbl, n = ndimage.label(fg)
+    if n > 1:
+        sz = ndimage.sum(fg, lbl, index=np.arange(1, n + 1))
+        fg = np.isin(lbl, [i + 1 for i, s_ in enumerate(sz) if s_ >= max(12, 0.08 * sz.max())])
+    # silhouette ring -> outline (4-neighbour)
+    pad = np.pad(fg, 1)
+    ring = fg & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+    inner = is_out & fg & ~ring
+    if hints.get("thin", True):
+        inner = thin_cells(inner, protect=feature | ring)
+    is_out = (inner | ring | feature) & fg
+    # colour clustering at cell level
+    body = fg & ~is_out
+    X = cell_lab[body]
+    kk = int(hints.get("k", k))
+    centers = kmeans(X, min(kk, max(2, len(X) // 4)), iters=25)
+    lab_c = nearest_idx(X, centers)
+    pidx = assign_distinct(centers, np.bincount(lab_c, minlength=len(centers)), pal_lab)
+    dark_candidates = [codes.index(c) for c in ("H7", "H6", "H5") if c in codes]
+    outline_code = dark_candidates[1] if len(dark_candidates) > 1 else int(np.argmin(pal_lab[:, 0]))
+    grid = np.full((rows, cols), -1, np.int32)
+    grid[body] = pidx[lab_c]
+    grid[is_out] = outline_code
+    # majority filter on body cells (never touches outline / background)
+    for _ in range(3):
+        g2 = grid.copy()
+        for r in range(rows):
+            for c in range(cols):
+                v = grid[r, c]
+                if v < 0 or v == outline_code:
+                    continue
+                nb = [grid[rr, cc] for rr in range(max(0, r - 1), min(rows, r + 2)) for cc in range(max(0, c - 1), min(cols, c + 2))
+                      if (rr, cc) != (r, c) and grid[rr, cc] >= 0 and grid[rr, cc] != outline_code]
+                if not nb:
+                    continue
+                same = sum(1 for x in nb if x == v)
+                if same <= 1:
+                    g2[r, c] = Counter(nb).most_common(1)[0][0]
+        grid = g2
+    # inner-line specks: an outline cell inside the body with <=1 outline neighbours becomes body colour
+    g2 = grid.copy()
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r, c] != outline_code or ring[r, c] or feature[r, c]:
+                continue
+            nb = [grid[rr, cc] for rr in range(max(0, r - 1), min(rows, r + 2)) for cc in range(max(0, c - 1), min(cols, c + 2)) if (rr, cc) != (r, c)]
+            if sum(1 for x in nb if x == outline_code) == 0:
+                others = [x for x in nb if x >= 0 and x != outline_code]
+                if others:
+                    g2[r, c] = Counter(others).most_common(1)[0][0]
+    grid = g2
+    if hints.get("merge_de"):
+        grid = merge_close(grid, pal_lab, float(hints["merge_de"]), keep=(outline_code,))
+    grid = merge_rare(grid, pal_lab, int(hints.get("min_count", min_count)))
+    return grid, ~np.repeat(np.repeat(fg, cell_px, 0), cell_px, 1), outline_code
 
 
 def despeckle_outline(grid: np.ndarray, outline_code: int) -> np.ndarray:
@@ -492,8 +702,12 @@ def process(src: Path, out_dir: Path, item: dict, codes, pal_rgb, pal_lab, cols:
     img = Image.open(src).convert("RGB")
     box = item.get("crop")
     crop = img.crop(tuple(box)) if box else img
-    grid, bg, outline_code = build_grid(crop, item.get("cols", cols), item.get("k", k), codes, pal_lab,
-                                        remove_bg=item.get("remove_bg", True), bg_hints=item.get("bg"))
+    if item.get("style", "photo") == "pixel":
+        grid, bg, outline_code = build_grid_pixel(crop, item.get("cols", cols), item.get("k", 9), codes, pal_lab,
+                                                  bg_hints=item.get("bg"))
+    else:
+        grid, bg, outline_code = build_grid(crop, item.get("cols", cols), item.get("k", k), codes, pal_lab,
+                                            remove_bg=item.get("remove_bg", True), bg_hints=item.get("bg"))
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = out_dir / name
     prev = render_preview(grid, pal_rgb)
