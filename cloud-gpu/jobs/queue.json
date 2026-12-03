@@ -118,7 +118,8 @@
       "kernel_slug": "catmouse-4k-beads-tpu",
       "status": "pending",
       "created_at_utc": "2026-12-03T03:01:44Z",
-      "note": "删除排队卡死的 v1 kernel，释放 TPU 槽位给 v2"
+      "note": "删除排队卡死的 v1 kernel，释放 TPU 槽位给 v2",
+      "blocked_reason": "本分支 Actions cache 里没有 Kaggle token（vault 只在 arena/2dccf77c-leanrea）。在仓库 Settings→Secrets→Actions 添加 KAGGLE_API_TOKEN 后执行: gh workflow run gpu-relay.yml --ref arena/b52f9716-leanrea"
     },
     {
       "id": "catmouse-4k-beads-tpu-v2",
@@ -145,7 +146,8 @@
       "upload_bundle": false,
       "status": "pending",
       "created_at_utc": "2026-12-03T03:01:44Z",
-      "note": "图片转4K（Real-ESRGAN animevideov3，JAX on TPU）+ 小红书风拼豆图纸（MARD 221 色号、GrabCut 去背景）；输入=用户 Drive 公开文件夹 10 张；只用 TPU 额度，ai_calls=0；产物 PUT 到 Drive 05_Kaggle_TPU作业回传"
+      "note": "图片转4K（Real-ESRGAN animevideov3，JAX on TPU）+ 小红书风拼豆图纸（MARD 221 色号、GrabCut 去背景）；输入=用户 Drive 公开文件夹 10 张；只用 TPU 额度，ai_calls=0；产物 PUT 到 Drive 05_Kaggle_TPU作业回传",
+      "blocked_reason": "本分支 Actions cache 里没有 Kaggle token（vault 只在 arena/2dccf77c-leanrea）。在仓库 Settings→Secrets→Actions 添加 KAGGLE_API_TOKEN 后执行: gh workflow run gpu-relay.yml --ref arena/b52f9716-leanrea"
     }
   ]
 }
