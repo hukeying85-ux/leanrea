@@ -82,7 +82,8 @@
       "mode": "status",
       "accelerator": "TpuV5E8",
       "kernel_slug": "d4-bubu-tpu-v5e8-replica",
-      "status": "pending"
+      "status": "completed",
+      "finished_at_utc": "2026-12-03T02:20:00Z"
     },
     {
       "id": "catmouse-4k-beads-tpu-output",
@@ -93,8 +94,21 @@
       "wait": false,
       "timeout_sec": 900,
       "upload_bundle": false,
+      "status": "completed",
+      "note": "取回 catmouse kernel 的 stdout/stderr 与产物列表，诊断为什么 Drive 子文件夹为空",
+      "finished_at_utc": "2026-12-03T02:20:00Z"
+    },
+    {
+      "id": "catmouse-4k-beads-tpu-wait",
+      "provider": "kaggle",
+      "mode": "output",
+      "accelerator": "TpuV5E8",
+      "kernel_slug": "catmouse-4k-beads-tpu",
+      "wait": true,
+      "timeout_sec": 3300,
+      "upload_bundle": false,
       "status": "pending",
-      "note": "取回 catmouse kernel 的 stdout/stderr 与产物列表，诊断为什么 Drive 子文件夹为空"
+      "note": "等待 catmouse kernel 跑完（d4 已删除），取回 stdout/stderr + 产物列表；产物本体由 kernel 自己 PUT 回 Drive"
     }
   ]
 }
