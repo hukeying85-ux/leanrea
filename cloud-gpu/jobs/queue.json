@@ -107,8 +107,43 @@
       "wait": true,
       "timeout_sec": 3300,
       "upload_bundle": false,
+      "status": "completed",
+      "note": "等待 catmouse kernel 跑完（d4 已删除），取回 stdout/stderr + 产物列表；产物本体由 kernel 自己 PUT 回 Drive [superseded by V2.3 TPU+AI suite]"
+    },
+    {
+      "id": "catmouse-v23-xhs-beads-ai-proxy",
+      "provider": "local",
+      "mode": "run",
+      "accelerator": "CPU",
+      "script_path": "cloud-gpu/scripts/xhs_perler_and_4k_suite.py",
+      "script_args": [],
+      "timeout_sec": 900,
       "status": "pending",
-      "note": "等待 catmouse kernel 跑完（d4 已删除），取回 stdout/stderr + 产物列表；产物本体由 kernel 自己 PUT 回 Drive"
+      "note": "V2.3 小红书实用版 MARD 实标拼豆图纸 + 4K超清放大 — 调用 Kaggle $10/day AI Model Proxy (Gemini Vision) + 0 GPU"
+    },
+    {
+      "id": "catmouse-v23-xhs-beads-tpu-v5e8",
+      "provider": "kaggle",
+      "mode": "run",
+      "accelerator": "TpuV5E8",
+      "kernel_slug": "catmouse-v23-xhs-beads-tpu-v5e8",
+      "script_path": "cloud-gpu/scripts/xhs_perler_and_4k_suite.py",
+      "script_args": [],
+      "attach_files": [
+        "cloud-gpu/scripts/mard_palette.json"
+      ],
+      "extra_pip": [
+        "opencv-python-headless",
+        "pillow",
+        "numpy"
+      ],
+      "wait": true,
+      "max_queued_sec": 120,
+      "timeout_sec": 900,
+      "kernel_timeout_sec": 3600,
+      "upload_bundle": false,
+      "status": "pending",
+      "note": "V2.3 Kaggle TPU v5e-8 JAX/XLA 4K超清放大 + MARD拼豆图纸 (enable_tpu=true, enable_gpu=false, max_queued_sec=120防排队卡死)"
     }
   ]
 }

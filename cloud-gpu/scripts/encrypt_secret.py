@@ -117,24 +117,25 @@ def decrypt_envelope(env: dict, privkey_pem_path: str) -> bytes:
 def cmd_encrypt(args: argparse.Namespace) -> int:
     if args.from_file:
         with open(args.from_file, "rb") as f:
-            raw = f.read()
+            payload = f.read()
+        if not payload:
+            raise ValueError("Refusing to encrypt empty file payload.")
     elif args.from_env:
-        val = os.environ.get(args.from_env, "")
+        val = os.environ.get(args.from_env, "").strip()
         if not val:
             raise ValueError(f"Environment variable {args.from_env} is empty.")
-        raw = val.encode("utf-8")
+        payload = val.encode("utf-8")
     else:
-        raw = sys.stdin.buffer.read()
+        payload = sys.stdin.buffer.read().strip()
+        if not payload:
+            raise ValueError("Refusing to encrypt empty secret payload.")
 
-    if not raw.strip():
-        raise ValueError("Refusing to encrypt empty secret payload.")
-
-    envelope = encrypt_bytes(raw.strip(), args.pubkey)
+    envelope = encrypt_bytes(payload, args.pubkey)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
         json.dump(envelope, f, indent=2)
         f.write("\n")
-    print(f"Encrypted ({len(raw.strip())} bytes) -> {args.out}")
+    print(f"Encrypted ({len(payload)} bytes) -> {args.out}")
     return 0
 
 
