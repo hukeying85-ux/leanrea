@@ -121,3 +121,15 @@ A second, unrelated skill that applies the same "one small file, no MCP" idea to
 ## docs（额外）
 
 一个零依赖的情侣记录静态站：时间轴、相册、纪念日、清单、小纸条，数据全在 `docs/data/content.js`。部署方式见 [docs/README.md](docs/README.md)。
+
+## Image conversion tools
+
+`image_converter/` provides a reusable [image-to-4K skill](image_converter/SKILL.md), batch resizing with no fixed script-level image-count cap (bounded by runtime, storage and upload resources), and crop-focused bead-chart comparison tooling. See [the conversion README](image_converter/README.md).
+
+## Scientific vector figure
+
+`cloud-gpu/figures/amp_mechanisms_review_vector.svg` is an original, editable SVG schematic of AMP membrane models and intracellular targets. It is conceptually informed by Brogden, *Nature Reviews Microbiology* (2005), DOI [10.1038/nrmicro1098](https://doi.org/10.1038/nrmicro1098); it is not a reproduction of the published figures.
+
+## TPU-only catmouse batch
+
+`cloud-gpu/scripts/kaggle_catmouse_focus_beads_tpu.py` hard-fails without a verified JAX TPU, disables GPU allocation, processes the ten Drive originals to 3840 px long-edge, and makes three focused bead-chart variants for photo 01 with one optional/authorized vision-model crop suggestion. Upscaling is interpolative, not generative restoration. The complete Drive source folder has ten images; actual batch size remains resource-limited, not capped by the reusable converter. Current branch: [arena/b6ff0b95-leanrea](https://github.com/hukeying85-ux/leanrea/tree/arena/b6ff0b95-leanrea).

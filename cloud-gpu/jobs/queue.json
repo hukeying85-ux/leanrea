@@ -42,6 +42,14 @@
       "kernel_timeout_sec": 3600,
       "upload_bundle": false,
       "status": "waiting_for_d4"
+    },
+    {
+      "id": "current-branch-relay-key-probe",
+      "provider": "probe",
+      "mode": "probe",
+      "accelerator": "CPU",
+      "status": "pending",
+      "note": "Refresh this branch's relay RSA key before encrypting a one-time Drive upload session; launches no TPU/GPU workload."
     }
   ]
 }
