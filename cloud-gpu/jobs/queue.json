@@ -49,7 +49,7 @@
       "mode": "probe",
       "accelerator": "CPU",
       "status": "pending",
-      "note": "Refresh this branch's relay RSA key before encrypting a one-time Drive upload session; launches no TPU/GPU workload."
+      "note": "Branch-local relay key probe after GitHub reconnect; this read-only setup step launches no TPU/GPU workload."
     }
   ]
 }
