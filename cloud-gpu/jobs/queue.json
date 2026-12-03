@@ -6,7 +6,8 @@
       "mode": "status",
       "accelerator": "TpuV5E8",
       "kernel_slug": "d4-bubu-tpu-v5e8-replica",
-      "status": "pending"
+      "status": "deferred",
+      "note": "Deferred on this push-triggered relay run so only the current-branch key probe executes; this D4 status check was not marked completed."
     },
     {
       "id": "amp-ml-svg-cpu-ai-review",
