@@ -18,3 +18,4 @@ outputs_v5_kissfix_and_cloudgpu/*
 # tracked: without them the render is not reproducible (the keyframes are hand-painted assets).
 !outputs_v5_kissfix_and_cloudgpu/_assets_B/
 !outputs_v5_kissfix_and_cloudgpu/05_B5_*.json
+deliver_tmp/

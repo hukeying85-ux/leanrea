@@ -107,8 +107,45 @@
       "wait": true,
       "timeout_sec": 3300,
       "upload_bundle": false,
+      "status": "skipped",
+      "note": "v1 kernel 一直 QUEUED 且读不到上传地址（env 名不是 *_UPLOAD_URI）；由 v2 取代"
+    },
+    {
+      "id": "delete-catmouse-v1-tpu",
+      "provider": "kaggle",
+      "mode": "delete",
+      "accelerator": "TpuV5E8",
+      "kernel_slug": "catmouse-4k-beads-tpu",
       "status": "pending",
-      "note": "等待 catmouse kernel 跑完（d4 已删除），取回 stdout/stderr + 产物列表；产物本体由 kernel 自己 PUT 回 Drive"
+      "created_at_utc": "2026-12-03T03:01:44Z",
+      "note": "删除排队卡死的 v1 kernel，释放 TPU 槽位给 v2"
+    },
+    {
+      "id": "catmouse-4k-beads-tpu-v2",
+      "provider": "kaggle",
+      "mode": "run",
+      "accelerator": "TpuV5E8",
+      "kernel_slug": "catmouse-4k-beads-tpu-v2",
+      "script_path": "cloud-gpu/scripts/kaggle_catmouse_4k_beads_tpu_v2.py",
+      "script_args": [],
+      "extra_pip": [],
+      "attach_files": [
+        "cloud-gpu/scripts/beads_pattern.py",
+        "cloud-gpu/scripts/beads_cover.py",
+        "cloud-gpu/scripts/upscale_4k.py",
+        "cloud-gpu/scripts/esr_jax.py",
+        "cloud-gpu/scripts/drive_put.py",
+        "cloud-gpu/assets/mard221_palette.json",
+        "cloud-gpu/jobs/catmouse_beads_spec.json"
+      ],
+      "wait": true,
+      "max_queued_sec": 1800,
+      "timeout_sec": 3300,
+      "kernel_timeout_sec": 3600,
+      "upload_bundle": false,
+      "status": "pending",
+      "created_at_utc": "2026-12-03T03:01:44Z",
+      "note": "图片转4K（Real-ESRGAN animevideov3，JAX on TPU）+ 小红书风拼豆图纸（MARD 221 色号、GrabCut 去背景）；输入=用户 Drive 公开文件夹 10 张；只用 TPU 额度，ai_calls=0；产物 PUT 到 Drive 05_Kaggle_TPU作业回传"
     }
   ]
 }
