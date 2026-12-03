@@ -121,8 +121,29 @@
       "max_queue_sec": 5400,
       "timeout_sec": 6300,
       "upload_bundle": false,
+      "status": "completed",
+      "note": "长轮询等待 catmouse kernel 从 QUEUED 跑完；不重新 push（避免丢失排队位置）；kernel 完成后会自动 PUT bundle/report 到 Drive 子文件夹",
+      "finished_at_utc": "2026-12-03T03:07:00Z"
+    },
+    {
+      "id": "catmouse-4k-beads-tpu-v6e",
+      "provider": "kaggle",
+      "mode": "run",
+      "accelerator": "TpuV6E8",
+      "kernel_slug": "catmouse-4k-beads-tpu-v6e",
+      "script_path": "cloud-gpu/scripts/kaggle_catmouse_4k_beads_tpu.py",
+      "script_args": [],
+      "extra_pip": [
+        "pillow",
+        "numpy"
+      ],
+      "wait": true,
+      "max_queued_sec": 3600,
+      "timeout_sec": 4800,
+      "kernel_timeout_sec": 3600,
+      "upload_bundle": false,
       "status": "pending",
-      "note": "长轮询等待 catmouse kernel 从 QUEUED 跑完；不重新 push（避免丢失排队位置）；kernel 完成后会自动 PUT bundle/report 到 Drive 子文件夹"
+      "note": "用户选择改推 TPU v6e-8（kaggle-cli 文档列出的 TpuV6E8，可用性可能受账号权限限制）；与 v5e-8 kernel 共用同一组 Drive resumable sessions，先完成者写入"
     }
   ]
 }
